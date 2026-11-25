@@ -1,0 +1,48 @@
+name: Build do firmware
+
+# Compila todos os envs do platformio.ini em cada push e PR. Não grava nada
+# no robô: só garante que nenhum perfil quebrou a compilação.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env:
+          - caipora
+          - caipora_sensores
+          - caipora_rc
+          - smoker
+          - smoker_sensores
+          - smoker_rc
+          - arruela
+          - arruela_sensores
+          - arruela_rc
+          - marola
+          - marola_sensores
+          - marola_rc
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache do PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            .pio/shared_libdeps
+          key: pio-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+
+      - name: Instala o PlatformIO
+        run: pip install platformio
+
+      - name: Compila ${{ matrix.env }}
+        run: pio run -e ${{ matrix.env }}
