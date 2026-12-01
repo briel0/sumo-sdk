@@ -40,6 +40,6 @@ class QRE1113 {
     uint16_t leituraRaw() const;
 
   private:
-    uint8_t  _pin;
+    uint8_t _pin;
     uint16_t _threshold;
 };

@@ -98,8 +98,7 @@ void loop() {
 
     Serial.printf("    %d     %d     %d  |   %d     %d      %d    |   %4u    %4u\n", sensorEsq.temAlvo() ? 1 : 0,
                   sensorDir.temAlvo() ? 1 : 0, sensorFrontal.temAlvo() ? 1 : 0, irEsq.temSinal() ? 1 : 0,
-                  irDir.temSinal() ? 1 : 0, irFrontal.temSinal() ? 1 : 0, linhaEsq.leituraRaw(),
-                  linhaDir.leituraRaw());
+                  irDir.temSinal() ? 1 : 0, irFrontal.temSinal() ? 1 : 0, linhaEsq.leituraRaw(), linhaDir.leituraRaw());
 
     linhasImpressas++;
 }

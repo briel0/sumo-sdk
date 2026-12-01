@@ -222,7 +222,8 @@ void AutoMode::run(Drive &motores, WeaponSystem &armas, bool irStart, bool irRea
                 // Espera parado antes da estrategia inicial, digitada no site. A
                 // arma ja abriu ali em cima: ela sempre abre na largada. O site
                 // ja limita, mas o valor chega cru pelo BLE.
-                const unsigned long atrasoInicialMs = min((unsigned long)autoConfig.startDelayMs, ATRASO_INICIAL_MAX_MS);
+                const unsigned long atrasoInicialMs =
+                    min((unsigned long)autoConfig.startDelayMs, ATRASO_INICIAL_MAX_MS);
 
                 if(autoConfig.direction == 'D') {
                     estrategiaPlayer.play(*Config::TABELA_MACROS_DIR[macroIdx], escalaDistancia, atrasoInicialMs);
