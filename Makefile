@@ -1,35 +1,30 @@
 PIO = pio
 UPLOAD = -t upload
+ROBOTS = caipora smoker arruela marola
 
-.PHONY: all caipora smoker arruela clean monitor sensores sensores-smoker sensores-arruela sensores-marola
+.PHONY: $(ROBOTS) $(ROBOTS:%=%-rc) sensores $(ROBOTS:%=sensores-%) todos monitor copia limpa
 
-caipora:
-	@echo "Robô Selecionado: CAIPORA"
-	$(PIO) run -e caipora $(UPLOAD)
+# Firmware AUTO: make caipora | smoker | arruela | marola
+$(ROBOTS):
+	@echo "Robô Selecionado: $@"
+	$(PIO) run -e $@ $(UPLOAD)
 
-smoker:
-	@echo "Robô Selecionado: SMOKER"
-	$(PIO) run -e smoker $(UPLOAD)
+# Firmware RC: make caipora-rc | smoker-rc | arruela-rc | marola-rc
+$(ROBOTS:%=%-rc):
+	@echo "Firmware RC: $(@:-rc=)"
+	$(PIO) run -e $(@:-rc=_rc) $(UPLOAD)
 
-arruela:
-	@echo "Robô Selecionado: ARRUELA"
-	$(PIO) run -e arruela $(UPLOAD)
+# Teste de sensores na bancada: make sensores-<robo>. "make sensores" = Caipora.
+sensores: sensores-caipora
 
-sensores:
-	@echo "Teste de Sensores: CAIPORA (bancada)"
-	$(PIO) run -e caipora_sensores $(UPLOAD) && $(PIO) device monitor -b 115200
+$(ROBOTS:%=sensores-%):
+	@echo "Teste de Sensores: $(@:sensores-%=%) (bancada)"
+	$(PIO) run -e $(@:sensores-%=%)_sensores $(UPLOAD) && $(PIO) device monitor -b 115200
 
-sensores-smoker:
-	@echo "Teste de Sensores: SMOKER (bancada)"
-	$(PIO) run -e smoker_sensores $(UPLOAD) && $(PIO) device monitor -b 115200
-
-sensores-arruela:
-	@echo "Teste de Sensores: ARRUELA (bancada)"
-	$(PIO) run -e arruela_sensores $(UPLOAD) && $(PIO) device monitor -b 115200
-
-sensores-marola:
-	@echo "Teste de Sensores: MAROLA (bancada)"
-	$(PIO) run -e marola_sensores $(UPLOAD) && $(PIO) device monitor -b 115200
+# Só compila todos os envs, sem gravar. -j 2 porque o build paralelo cheio
+# esgota a RAM das máquinas da equipe.
+todos:
+	$(PIO) run -j 2
 
 monitor:
 	@echo "Monitor Serial (Ctrl+C para sair)"
@@ -40,4 +35,4 @@ copia:
 	npx repomix
 
 limpa:
-	rm -rf .pio/
+	rm -rf .pio/build

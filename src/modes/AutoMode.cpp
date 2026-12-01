@@ -255,37 +255,3 @@ void AutoMode::executingEstrategia(Drive &motores) {
         Serial.println("[AUTO] Saque cego finalizado. Iniciando caçada.");
     }
 }
-
-/*
-ATAQUE DE ASA
-void AutoMode::ataquePadrao(Drive &motores) {
-
-    if(sensorEsq.temAlvo()) {
-        _ultimoLado = Direction::left;
-    }
-    else if(sensorDir.temAlvo()) {
-        _ultimoLado = Direction::right;
-    }
-
-    // Frontal limpo ou dois laterais simultâneos — força bruta
-    if(sensorFrontal.temAlvo()) {
-        motores.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
-        return;
-    }
-
-    // Diagonal esquerda ou só esquerda — arco fechando para esquerda
-    if(sensorEsq.temAlvo() && !sensorDir.temAlvo()) {
-        motores.setSpeed(VEL_ATAQUE_REDUZIDA, VEL_ATAQUE_MAX);
-        return;
-    }
-
-    // Diagonal direita ou só direita — arco fechando para direita
-    if(sensorDir.temAlvo() && !sensorEsq.temAlvo()) {
-        motores.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_REDUZIDA);
-        return;
-    }
-
-    // Perdeu contato
-    subState = SubState::HUNTING;
-}
-*/
