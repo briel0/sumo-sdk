@@ -7,14 +7,14 @@
     passivo do IR do adversario) e QRE1113 (linha, analogico) — entao nao ha
     bring-up de I2C, so leitura direta dos pinos.
 
-    Os pinos vem do proprio Config:: (perfil ativo via -DROBOT_SMOKER, ver
-    src/robots/smoker/Profile.hpp), entao o que este teste valida e o que o
+    Os pinos vem do proprio Config:: (src/robots/smoker/Hardware.hpp, o mesmo
+    arquivo que o firmware AUTO usa), entao o que este teste valida e o que o
     robo usa em combate — nao uma copia que envelhece sozinha.
 
         pio run -e smoker_sensores -t upload && pio device monitor -b 115200
 */
 
-#include "Config.hpp"
+#include "Hardware.hpp"
 #include "JS40F.hpp"
 #include "QRE1113.hpp"
 #include "TSSP4038.hpp"

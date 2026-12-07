@@ -6,15 +6,15 @@
     (digital), o VL53L0X unico (I2C, endereco padrao 0x29, sem XSHUT) e os
     dois QRE1113 de linha (analogico, pinos 26 e 32).
 
-    Os pinos vem do proprio Config:: (perfil ativo via -DROBOT_ARRUELA, ver
-    src/robots/arruela/Profile.hpp), entao o que este teste valida e o que o
+    Os pinos vem do proprio Config:: (src/robots/arruela/Hardware.hpp, o mesmo
+    arquivo que o firmware AUTO usa), entao o que este teste valida e o que o
     robo usa em combate — nao uma copia que envelhece sozinha.
 
         make sensores-arruela
         pio run -e arruela_sensores -t upload && pio device monitor -b 115200
 */
 
-#include "Config.hpp"
+#include "Hardware.hpp"
 #include "JS40F.hpp"
 #include "QRE1113.hpp"
 #include "ToFSensor.hpp"
