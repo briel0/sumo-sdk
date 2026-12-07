@@ -35,20 +35,20 @@ void SmokerAuto::configure(const AutoStrategy &cfg) {
         case BUSCA_IR:
             _buscaIr = true;
             _pinball = false;
-            digitalWrite(Config::PIN_JS_POWER, LOW);
+            digitalWrite(Config::PIN_SENSOR_POWER, LOW);
             Serial.println("[SMOKER] Busca IR.");
             break;
         case BUSCA_PINBALL:
             _buscaIr = false;
             _pinball = true;
-            digitalWrite(Config::PIN_JS_POWER, HIGH);
+            digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
             Serial.println("[SMOKER] Busca PINBALL.");
             break;
         case BUSCA_PADRAO:
         default:
             _buscaIr = false;
             _pinball = false;
-            digitalWrite(Config::PIN_JS_POWER, HIGH);
+            digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
             Serial.println("[SMOKER] Busca PADRAO.");
             break;
     }

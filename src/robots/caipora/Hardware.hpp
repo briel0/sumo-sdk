@@ -22,6 +22,9 @@ namespace Config {
     static constexpr uint8_t PIN_LINHA_ESQ = 34;
     static constexpr uint8_t PIN_LINHA_DIR = 35;
 
+    // Sem transistor de alimentação dos sensores nesta placa.
+    static constexpr int PIN_SENSOR_POWER = -1;
+
     static constexpr int PIN_STATUS_LED = 33;
     static constexpr int STATUS_LED_COUNT = 5;
 

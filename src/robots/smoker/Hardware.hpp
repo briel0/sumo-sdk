@@ -29,7 +29,7 @@ namespace Config {
     // Transistor na placa que liga a alimentação dos três JS40F. Precisa ir
     // pra HIGH o mais cedo possível no boot (ver main.cpp e SensorTest.cpp)
     // pra dar o máximo de tempo de estabilização antes de ler qualquer sensor.
-    static constexpr int PIN_JS_POWER = 25;
+    static constexpr int PIN_SENSOR_POWER = 25;
 
     // Os dois QRE1113 sao analogicos e ficam no ADC1 (34 e 39): o ADC2 morre
     // enquanto o WiFi do painel esta de pe.

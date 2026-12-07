@@ -40,9 +40,9 @@ static void imprimirCabecalho() {
 void setup() {
     // Liga o transistor de alimentação dos sensores antes de qualquer outra
     // coisa: quanto mais cedo ele sobe, mais tempo de estabilização o sensor
-    // tem até a leitura. (Mesma placa do Arruela, por isso PIN_JS_POWER.)
-    pinMode(Config::PIN_JS_POWER, OUTPUT);
-    digitalWrite(Config::PIN_JS_POWER, HIGH);
+    // tem até a leitura. (Mesma placa do Arruela.)
+    pinMode(Config::PIN_SENSOR_POWER, OUTPUT);
+    digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
 
     Serial.begin(115200);
     delay(500);
@@ -53,7 +53,7 @@ void setup() {
     Serial.println("=========================================================");
 
     Serial.println("\n-- LDR (analogico) --");
-    Serial.printf("  Alimentação pino %d (transistor) -> HIGH\n", Config::PIN_JS_POWER);
+    Serial.printf("  Alimentação pino %d (transistor) -> HIGH\n", Config::PIN_SENSOR_POWER);
     ldrEsq.init();
     ldrDir.init();
     ldrFrontal.init();

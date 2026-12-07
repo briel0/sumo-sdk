@@ -5,6 +5,12 @@
 // perfil que o painel lê.
 namespace Config {
 
+    // Distância até o adversário na largada, escolhida no site. Nenhuma macro
+    // deste robô marca passos com `true` (scalesWithDistance), então 100% =
+    // sem efeito. Ver o Marola para o uso de verdade.
+    static constexpr int DISTANCIA_PERTO_PCT = 100;
+    static constexpr int DISTANCIA_LONGE_PCT = 100;
+
     static const MotionSequence MACRO_FRENTAO = MACRO({100, 100, 250});
 
     static const MotionSequence MACRO_DIAGONAL = MACRO({-100, 100, 50}, {100, 100, 100});

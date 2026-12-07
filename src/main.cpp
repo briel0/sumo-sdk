@@ -24,15 +24,14 @@ AutoMode modoAuto;
 ActiveAuto taticaAtual;
 
 void setup() {
-#if defined(ROBOT_SMOKER) || defined(ROBOT_ARRUELA) || defined(ROBOT_MAROLA)
-    // Liga o transistor dos JS40F (no Marola, dos sensores da placa) antes de
-    // qualquer outra coisa: quanto mais cedo ele sobe, mais tempo de
-    // estabilização o sensor tem até o combate — e o teste de sensores do
-    // painel já lê eles alimentados antes da luta. Os TSSP4038 do Smoker não
-    // passam por esse transistor.
-    pinMode(Config::PIN_JS_POWER, OUTPUT);
-    digitalWrite(Config::PIN_JS_POWER, HIGH);
-#endif
+    // Liga o transistor dos sensores antes de qualquer outra coisa: quanto
+    // mais cedo ele sobe, mais tempo de estabilização o sensor tem até o
+    // combate — e o teste de sensores do painel já lê eles alimentados antes
+    // da luta. -1 no perfil = placa sem esse transistor (Caipora).
+    if(Config::PIN_SENSOR_POWER >= 0) {
+        pinMode(Config::PIN_SENSOR_POWER, OUTPUT);
+        digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
+    }
 
     Serial.begin(115200);
     Wire.begin(); // Inicializa I2C

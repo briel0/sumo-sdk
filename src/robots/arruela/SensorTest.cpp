@@ -62,8 +62,8 @@ static void imprimirCabecalho() {
 void setup() {
     // Liga o transistor dos JS40F antes de qualquer outra coisa: quanto mais
     // cedo ele sobe, mais tempo de estabilização o sensor tem até a leitura.
-    pinMode(Config::PIN_JS_POWER, OUTPUT);
-    digitalWrite(Config::PIN_JS_POWER, HIGH);
+    pinMode(Config::PIN_SENSOR_POWER, OUTPUT);
+    digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
 
     Serial.begin(115200);
     delay(500);
@@ -74,7 +74,7 @@ void setup() {
     Serial.println("=========================================================");
 
     Serial.println("\n-- JS40F (digital) --");
-    Serial.printf("  Alimentação pino %d (transistor) -> HIGH\n", Config::PIN_JS_POWER);
+    Serial.printf("  Alimentação pino %d (transistor) -> HIGH\n", Config::PIN_SENSOR_POWER);
     sensorEsq.init();
     sensorDir.init();
     sensorFrontal.init();

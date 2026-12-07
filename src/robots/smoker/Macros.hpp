@@ -5,6 +5,12 @@
 // perfil que o painel lê.
 namespace Config {
 
+    // Distância até o adversário na largada, escolhida no site. Nenhuma macro
+    // deste robô marca passos com `true` (scalesWithDistance), então 100% =
+    // sem efeito. Ver o Marola para o uso de verdade.
+    static constexpr int DISTANCIA_PERTO_PCT = 100;
+    static constexpr int DISTANCIA_LONGE_PCT = 100;
+
     // -----------------------------------------------------------------------
     // ABERTURAS (saque cego). Cada uma tem um par ESQ/DIR indexado pelo mesmo id
     // nas TABELA_MACROS_* la embaixo: o AutoMode toca a DIR quando o piloto marca

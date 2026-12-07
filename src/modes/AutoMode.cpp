@@ -207,17 +207,15 @@ void AutoMode::run(Drive &motores, WeaponSystem &armas, bool irStart, bool irRea
                 }
 
                 // Distância até o adversário, escolhida no site: muda o tempo dos
-                // passos marcados com scalesWithDistance. Só o Marola tem os
-                // coeficientes no profile e passos marcados.
+                // passos marcados com scalesWithDistance. Perfil sem passo marcado
+                // usa 100% e a escolha não muda nada.
                 int escalaDistancia = 100;
-#if defined(ROBOT_MAROLA)
                 if(autoConfig.distance == 'P') {
                     escalaDistancia = Config::DISTANCIA_PERTO_PCT;
                 }
                 else if(autoConfig.distance == 'L') {
                     escalaDistancia = Config::DISTANCIA_LONGE_PCT;
                 }
-#endif
 
                 // Espera parado antes da estrategia inicial, digitada no site. A
                 // arma ja abriu ali em cima: ela sempre abre na largada. O site

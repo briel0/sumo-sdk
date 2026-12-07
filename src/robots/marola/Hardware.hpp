@@ -20,10 +20,10 @@ namespace Config {
     static constexpr int PIN_LDR_FRONT = 39;
 
     // Transistor na placa que liga a alimentação dos sensores (mesma placa
-    // do Arruela, por isso o nome PIN_JS_POWER mesmo sem JS40F aqui). Precisa
+    // do Arruela). Precisa
     // ir pra HIGH o mais cedo possível no boot (ver main.cpp) pra dar o
     // máximo de tempo de estabilização antes de ler qualquer sensor.
-    static constexpr int PIN_JS_POWER = 25;
+    static constexpr int PIN_SENSOR_POWER = 25;
 
     static constexpr uint8_t PIN_LINHA_ESQ = 15;
     static constexpr uint8_t PIN_LINHA_DIR = 14;

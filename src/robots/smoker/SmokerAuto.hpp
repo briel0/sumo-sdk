@@ -43,7 +43,7 @@ class SmokerAuto : public CombatStrategy {
     static constexpr int BUSCA_PINBALL = 3;
 
     // BUSCA IR: mesma logica da PADRAO, mas quem decide sao os tres TSSP4038
-    // no lugar dos JS40F, e o transistor do PIN_JS_POWER fica desligado. O
+    // no lugar dos JS40F, e o transistor do PIN_SENSOR_POWER fica desligado. O
     // configure() resolve isso uma unica vez, antes da largada.
     bool _buscaIr = false;
 
