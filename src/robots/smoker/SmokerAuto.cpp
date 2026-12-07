@@ -3,10 +3,10 @@
 #include "Drive.hpp"
 #include "WeaponSystem.hpp"
 
-SmokerAuto::SmokerAuto()
-    : _sensorEsq(Config::PIN_JS_ESQ), _sensorDir(Config::PIN_JS_DIR), _sensorFrontal(Config::PIN_JS_FRONT),
-      _irEsq(Config::IR_ESQ), _irDir(Config::IR_DIR), _irFrontal(Config::IR_FRONT),
-      _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
+SmokerAuto::SmokerAuto(Drive &drive, WeaponSystem &weapons)
+    : CombatStrategy(drive, weapons), _sensorEsq(Config::PIN_JS_ESQ), _sensorDir(Config::PIN_JS_DIR),
+      _sensorFrontal(Config::PIN_JS_FRONT), _irEsq(Config::IR_ESQ), _irDir(Config::IR_DIR),
+      _irFrontal(Config::IR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
       _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR) {}
 
 void SmokerAuto::init() {
@@ -54,9 +54,9 @@ void SmokerAuto::configure(const AutoStrategy &cfg) {
     }
 }
 
-void SmokerAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
+void SmokerAuto::engage() {
 
-    armas.update();
+    _weapons.update();
 
     // Prioridade maxima absoluta: LINHA BRANCA. Vem antes de qualquer busca —
     // nao adianta ganhar o alvo e perder o dojo.
@@ -76,7 +76,7 @@ void SmokerAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
 
     // Com a fuga tocando, ela e dona dos motores: nem busca nem ataque opinam.
     if(_player.isPlaying()) {
-        _player.update(motores);
+        _player.update(_drive);
         return;
     }
 
@@ -103,53 +103,53 @@ void SmokerAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     // Frontal manda: alvo na frente ataca reto, sem girar.
     // TESTE: a PINBALL esta sem ataque — tirar o !_pinball pra religar.
     if(viuFrente && !_pinball) {
-        _ataque(motores);
+        _ataque();
         return;
     }
 
     if(_pinball) {
-        _buscaPinball(motores, viuEsq, viuDir);
+        _buscaPinball(viuEsq, viuDir);
         return;
     }
 
-    _busca(motores, viuEsq, viuDir);
+    _busca(viuEsq, viuDir);
 }
 
-void SmokerAuto::_busca(Drive &motores, bool viuEsq, bool viuDir) {
+void SmokerAuto::_busca(bool viuEsq, bool viuDir) {
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
         return;
     }
 
 
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(45, -45);
+        _drive.setSpeed(45, -45);
     }
     else {
-        motores.setSpeed(-45, 45);
+        _drive.setSpeed(-45, 45);
     }
 }
 
 // Copia da _busca() — ponto de partida da PINBALL, ainda sem comportamento proprio.
-void SmokerAuto::_buscaPinball(Drive &motores, bool viuEsq, bool viuDir) {
+void SmokerAuto::_buscaPinball(bool viuEsq, bool viuDir) {
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
         return;
     }
 
-    motores.setSpeed(37, 37);
+    _drive.setSpeed(37, 37);
 }
 
-void SmokerAuto::_ataque(Drive &motores) {
-    motores.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
+void SmokerAuto::_ataque() {
+    _drive.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
 }
 
 String SmokerAuto::getSensorStatusJSON() {

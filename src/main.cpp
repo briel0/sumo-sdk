@@ -15,13 +15,12 @@
 // Trade-off aceito: perde a troca RC<->AUTO por IR em runtime, agora e'
 // reflash pra trocar de modo.
 
-Drive motores(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
-WeaponSystem sistemaDeArmas;
+Drive drive(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
+WeaponSystem weapons;
 IRReader ir;
 StatusLed statusLed;
-AutoMode modoAuto;
-
-ActiveAuto taticaAtual;
+ActiveAuto strategy(drive, weapons);
+AutoMode autoMode(drive, weapons, statusLed, strategy);
 
 void setup() {
     // Liga o transistor dos sensores antes de qualquer outra coisa: quanto
@@ -37,8 +36,8 @@ void setup() {
     Wire.begin(); // Inicializa I2C
     Serial.println("[MAIN] Inicializando subsistemas do Sumô (firmware AUTO).");
 
-    motores.initPolarity();
-    Serial.printf("[MAIN] Polaridade dos motores: config #%u\n", motores.currentPolarity());
+    drive.initPolarity();
+    Serial.printf("[MAIN] Polaridade dos motores: config #%u\n", drive.currentPolarity());
     statusLed.init(LED_BUILTIN, Config::PIN_STATUS_LED, Config::STATUS_LED_COUNT);
     delay(500);
 
@@ -46,12 +45,12 @@ void setup() {
     statusLed.confirmStep();
 
     for(int i = 0; i < Config::NUM_SERVOS; i++) {
-        sistemaDeArmas.addServo(Config::SERVOS[i]);
+        weapons.addServo(Config::SERVOS[i]);
     }
-    sistemaDeArmas.init();
+    weapons.init();
     statusLed.confirmStep();
 
-    modoAuto.init(taticaAtual, motores);
+    autoMode.init();
     Serial.println("[MAIN] Modo AUTO engatilhado.");
 
     statusLed.confirmStep();
@@ -62,35 +61,15 @@ void setup() {
 void loop() {
     ir.update();
 
-    // Feedback visual do stop (o '1' e o '2' piscam mais abaixo)
     if(ir.stop()) {
         statusLed.blinkDebug(5, 20);
-    }
-
-    if(ir.stop()) {
-        motores.setSpeed(0, 0);
+        drive.setSpeed(0, 0);
         Serial.println("[MAIN] COMANDO DE PARAGEM (3). Reiniciando o sistema...");
         delay(50);
         ESP.restart();
     }
 
-    if(modoAuto.getSubState() == AutoMode::SubState::SELECTING_ESTRATEGIA ||
-       modoAuto.getSubState() == AutoMode::SubState::DISCONNECTING_WIFI) {
-        statusLed.strategyWave();
-    }
-    if(modoAuto.getSubState() == AutoMode::SubState::READY) {
-        if(ir.ready()) {
-            statusLed.blinkDebug(1, 20);
-            statusLed.setAll(CRGB::Red);
-        }
-        if(!modoAuto.readyReceived()) {
-            statusLed.setAll(CRGB::Orange);
-        }
-        if(ir.start()) {
-            statusLed.setAll(CRGB::Black);
-        }
-    }
-    modoAuto.run(motores, sistemaDeArmas, ir.start(), ir.ready());
+    autoMode.run(ir.start(), ir.ready());
 
     yield();
 }

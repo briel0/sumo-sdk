@@ -10,13 +10,15 @@ class WeaponSystem;
     @brief Interface que define o contrato de combate autônomo.
 
     O AutoMode não sabe qual robô está lutando — só sabe chamar
-    init() uma vez e executarCombate() a cada frame.
+    init() uma vez e engage() a cada frame.
 
     Cada robô com modo autônomo implementa essa interface
-    com seus próprios sensores, lógica de busca e ataque.
+    com seus próprios sensores, lógica de busca e ataque. Motores e armas
+    chegam no construtor e ficam em _drive e _weapons.
 */
 class CombatStrategy {
   public:
+    CombatStrategy(Drive &drive, WeaponSystem &weapons) : _drive(drive), _weapons(weapons) {}
     virtual ~CombatStrategy() = default;
 
     /**
@@ -41,10 +43,8 @@ class CombatStrategy {
     /**
     @brief Executa um frame da lógica de combate.
     Chamado repetidamente pelo AutoMode enquanto o robô está lutando.
-    @param motores  Referência aos motores.
-    @param armas    Referência ao sistema de armas.
     */
-    virtual void autoEngage(Drive &motores, WeaponSystem &armas) = 0;
+    virtual void engage() = 0;
 
     /**
     @brief Retorna o estado atual dos sensores do robô no formato JSON.
@@ -53,4 +53,8 @@ class CombatStrategy {
     virtual String getSensorStatusJSON() {
         return "{}";
     }
+
+  protected:
+    Drive &_drive;
+    WeaponSystem &_weapons;
 };

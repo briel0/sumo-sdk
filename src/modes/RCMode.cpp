@@ -6,36 +6,36 @@
 #include <Arduino.h>
 
 void RCMode::init() {
-    receptor.init();
+    _receiver.init();
 }
 
-void RCMode::handleWeapons(WeaponSystem &armas, int throttle, int steer) {
-    if(receptor.circle()) {
+void RCMode::handleWeapons(int throttle, int steer) {
+    if(_receiver.circle()) {
         _autoDisarmLocked = !_autoDisarmLocked;
         Serial.printf("[SUMÔ] Auto-desarme: %s\n", _autoDisarmLocked ? "TRAVADO" : "ATIVO");
     }
 
     bool playerIsMoving = throttle != 0 || steer != 0;
-    bool weaponsArmed = armas.isDeployed();
-    bool macroRunning = macroPlayer.isPlaying();
+    bool weaponsArmed = _weapons.isDeployed();
+    bool macroRunning = _macroPlayer.isPlaying();
     bool autoDisarmFree = !_autoDisarmLocked;
 
-    if(receptor.dpadUp() && !weaponsArmed) {
-        armas.deploy();
+    if(_receiver.dpadUp() && !weaponsArmed) {
+        _weapons.deploy();
     }
 
-    if(receptor.dpadDown() && weaponsArmed) {
-        armas.retract();
+    if(_receiver.dpadDown() && weaponsArmed) {
+        _weapons.retract();
     }
 
 #ifndef ROBOT_CAIPORA_RC
     // Só o Caipora RC tem esse override — os outros robôs não têm esse uso
     // pro servo 0 no controle manual.
 #else
-    if(receptor.r3()) {
-        armas.setServoAngle(0, 0);
+    if(_receiver.r3()) {
+        _weapons.setServoAngle(0, 0);
         // O setServoAngle() marca como armado; aqui o 0 é arma recolhida.
-        armas.markRetracted();
+        _weapons.markRetracted();
         weaponsArmed = false;
         Serial.println("[SUMÔ] R3: joga a arma pro 0 (desarmada)");
     }
@@ -43,28 +43,28 @@ void RCMode::handleWeapons(WeaponSystem &armas, int throttle, int steer) {
 
     if(autoDisarmFree) {
         if(!weaponsArmed && (playerIsMoving || macroRunning)) {
-            armas.deploy();
+            _weapons.deploy();
         }
     }
 }
 
-void RCMode::handleMacros(Drive &motores, WeaponSystem &armas) {
+void RCMode::handleMacros() {
     auto triggerMacro = [&](const MotionSequence &seq) {
         if(!_autoDisarmLocked) {
-            armas.deploy();
+            _weapons.deploy();
         }
-        macroPlayer.play(seq);
+        _macroPlayer.play(seq);
     };
 
     // CONFIGURE AS MACROS AQUI!!!
     int numMacros = sizeof(Config::TABELA_MACROS_ESQ) / sizeof(Config::TABELA_MACROS_ESQ[0]);
 
-    if(receptor.square()) {
+    if(_receiver.square()) {
         if(numMacros > 1)
             triggerMacro(*Config::TABELA_MACROS_ESQ[1]);
     }
 
-    else if(receptor.triangle()) {
+    else if(_receiver.triangle()) {
         if(numMacros > 1)
             triggerMacro(*Config::TABELA_MACROS_DIR[1]);
     }
@@ -73,16 +73,16 @@ void RCMode::handleMacros(Drive &motores, WeaponSystem &armas) {
 #if defined(ROBOT_MAROLA) || defined(ROBOT_ARRUELA)
     // MACRO_CURVINHA_DIREITA/ESQUERDA só existem nesses dois profiles (ver
     // src/robots/) — sem esse guard, o RC do Caipora/Smoker não compila.
-    else if(receptor.r1()) {
+    else if(_receiver.r1()) {
         triggerMacro(Config::MACRO_CURVINHA_DIREITA);
     }
-    else if(receptor.l1()) {
+    else if(_receiver.l1()) {
         triggerMacro(Config::MACRO_CURVINHA_ESQUERDA);
     }
 #endif
 
-    if(macroPlayer.isPlaying()) {
-        macroPlayer.update(motores);
+    if(_macroPlayer.isPlaying()) {
+        _macroPlayer.update(_drive);
     }
 }
 
@@ -92,7 +92,7 @@ void RCMode::handleMacros(Drive &motores, WeaponSystem &armas) {
 // precisa segurar de propósito. Ciclar só avança (0..7, dá a volta) — não
 // faz sentido "voltar", o operador vai testando os motores até achar a
 // config certa.
-void RCMode::handleMotorPolarity(Drive &motores, StatusLed &led) {
+void RCMode::handleMotorPolarity() {
     static constexpr unsigned long HOLD_MS = 700;
     // Purple: cor que StatusLed ainda não usa pra mais nada (Red/Orange/
     // Green já têm significado — boot, pareamento, conectado), e mais fácil
@@ -101,7 +101,7 @@ void RCMode::handleMotorPolarity(Drive &motores, StatusLed &led) {
     // gesto deliberado de bancada, não o hot path de pilotagem.
     static constexpr int FLASH_MS = 250;
 
-    if(!receptor.startHeld()) {
+    if(!_receiver.startHeld()) {
         _polarityHoldStart = 0;
         _polarityArmed = true;
         return;
@@ -113,33 +113,33 @@ void RCMode::handleMotorPolarity(Drive &motores, StatusLed &led) {
 
     if(_polarityArmed && millis() - _polarityHoldStart >= HOLD_MS) {
         _polarityArmed = false;
-        uint8_t idx = motores.cyclePolarity();
+        uint8_t idx = _drive.cyclePolarity();
         Serial.printf("[RC] Start segurado %lums: polaridade -> config #%u\n", HOLD_MS, idx);
-        led.setAll(CRGB::Purple);
+        _statusLed.setAll(CRGB::Purple);
         delay(FLASH_MS);
     }
 }
 
-void RCMode::run(Drive &motores, WeaponSystem &armas, StatusLed &led) {
-    receptor.update();
-    armas.update();
+void RCMode::run() {
+    _receiver.update();
+    _weapons.update();
 
-    handleMotorPolarity(motores, led);
+    handleMotorPolarity();
 
-    int throttle = receptor.rightTrigger() - receptor.leftTrigger();
+    int throttle = _receiver.rightTrigger() - _receiver.leftTrigger();
 
     // Acelerador digital: X força 100% pra frente se o gatilho não estiver acionado.
-    if(receptor.crossHeld()) {
+    if(_receiver.crossHeld()) {
         throttle = 100;
     }
 
-    int steer = receptor.leftStickX();
+    int steer = _receiver.leftStickX();
 
-    handleWeapons(armas, throttle, steer);
+    handleWeapons(throttle, steer);
 
-    handleMacros(motores, armas);
+    handleMacros();
 
-    if(macroPlayer.isPlaying()) {
+    if(_macroPlayer.isPlaying()) {
         return;
     }
 
@@ -151,5 +151,5 @@ void RCMode::run(Drive &motores, WeaponSystem &armas, StatusLed &led) {
         steer = (steer * Config::TURN_COEFFICIENT) / 100;
     }
 
-    motores.setSpeed(throttle + steer, throttle - steer);
+    _drive.setSpeed(throttle + steer, throttle - steer);
 }

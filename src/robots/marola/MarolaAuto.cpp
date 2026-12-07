@@ -3,9 +3,9 @@
 #include "Drive.hpp"
 #include "WeaponSystem.hpp"
 
-MarolaAuto::MarolaAuto()
-    : _ldrEsq(Config::PIN_LDR_ESQ), _ldrDir(Config::PIN_LDR_DIR), _ldrFront(Config::PIN_LDR_FRONT),
-      _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
+MarolaAuto::MarolaAuto(Drive &drive, WeaponSystem &weapons)
+    : CombatStrategy(drive, weapons), _ldrEsq(Config::PIN_LDR_ESQ), _ldrDir(Config::PIN_LDR_DIR),
+      _ldrFront(Config::PIN_LDR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
       _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR) {}
 
 void MarolaAuto::init() {
@@ -61,8 +61,8 @@ void MarolaAuto::configure(const AutoStrategy &cfg) {
     }
 }
 
-void MarolaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
-    armas.update();
+void MarolaAuto::engage() {
+    _weapons.update();
 
     if(_tempoEntradaCombate == 0) {
         _tempoEntradaCombate = millis();
@@ -74,8 +74,8 @@ void MarolaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     // A asa abre logo de cara em qualquer modo — inclusive durante o giro
     // inicial — o delay escolhido no site e' só o tempo que ela física leva
     // pra terminar de abrir, não um atraso pra começar a abrir.
-    if(!armas.isDeployed()) {
-        armas.deploy();
+    if(!_weapons.isDeployed()) {
+        _weapons.deploy();
     }
 
     // Prioridade maxima sobre os motores: LINHA BRANCA. Vem antes do giro
@@ -99,7 +99,7 @@ void MarolaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     // player e' dono dos motores até a macro terminar — só então o fluxo
     // normal abaixo assume.
     if(_player.isPlaying()) {
-        _player.update(motores);
+        _player.update(_drive);
         return;
     }
 
@@ -108,18 +108,18 @@ void MarolaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     // Só o modo 500ms é bloqueante pro movimento: fica parado até o fim da
     // janela e só então sai andando. 100ms já anda desde o primeiro frame.
     if(_bloqueiaAteAbrir && decorrido < _atrasoAbrirAsaMs) {
-        motores.setSpeed(0, 0);
+        _drive.setSpeed(0, 0);
         return;
     }
 
     // BUSCA_LINHA_FRENTAO: passado o tempo, larga a velocidade de busca e vai no talo.
     if(_frentaoAposTempo && decorrido >= FRENTAO_APOS_MS) {
-        motores.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
+        _drive.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
         return;
     }
 
     // Auto simplificado: anda pra frente até o STOP do IR (botão 3, ver main.cpp).
-    motores.setSpeed(_velAvanco, _velAvanco);
+    _drive.setSpeed(_velAvanco, _velAvanco);
 }
 
 String MarolaAuto::getSensorStatusJSON() {

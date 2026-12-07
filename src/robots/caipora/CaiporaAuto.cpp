@@ -3,9 +3,10 @@
 #include "Drive.hpp"
 #include "WeaponSystem.hpp"
 
-CaiporaAuto::CaiporaAuto()
-    : _ldr(PIN_LDR), _vlFrenteEsq(PIN_XSHUT_FRENTE_ESQ, 0x30), _vlLateralEsq(PIN_XSHUT_LATERAL_ESQ, 0x31),
-      _vlFrenteDir(PIN_XSHUT_FRENTE_DIR, 0x32), _vlLateralDir(PIN_XSHUT_LATERAL_DIR, 0x33) {}
+CaiporaAuto::CaiporaAuto(Drive &drive, WeaponSystem &weapons)
+    : CombatStrategy(drive, weapons), _ldr(PIN_LDR), _vlFrenteEsq(PIN_XSHUT_FRENTE_ESQ, 0x30),
+      _vlLateralEsq(PIN_XSHUT_LATERAL_ESQ, 0x31), _vlFrenteDir(PIN_XSHUT_FRENTE_DIR, 0x32),
+      _vlLateralDir(PIN_XSHUT_LATERAL_DIR, 0x33) {}
 
 void CaiporaAuto::init() {
     _ldr.init();
@@ -67,11 +68,11 @@ void CaiporaAuto::configure(const AutoStrategy &cfg) {
     }
 }
 
-void CaiporaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
+void CaiporaAuto::engage() {
 
     // 1. Se o MotionPlayer estiver tocando alguma macro (ex: largada), ele assume o controle
     if(_player.isPlaying()) {
-        _player.update(motores);
+        _player.update(_drive);
         return;
     }
 
@@ -88,77 +89,77 @@ void CaiporaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     // bloqueou a luz de cima — alvo na cara.
     int rawLdr = _ldr.readRaw();
 
-    (this->*_buscaAtual)(motores, _rawFrenteEsq, _rawLateralEsq, _rawFrenteDir, _rawLateralDir, rawLdr);
+    (this->*_buscaAtual)(_rawFrenteEsq, _rawLateralEsq, _rawFrenteDir, _rawLateralDir, rawLdr);
 }
 
-void CaiporaAuto::_buscaRapida(Drive &motores, uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
+void CaiporaAuto::_buscaRapida(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
                                uint16_t rawLateralDir, int rawLdr) {
 
     if(rawLdr < LIMIAR_LDR) {
-        motores.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
+        _drive.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
         return;
     }
 
     if(rawFrenteEsq <= 500 && rawFrenteDir <= 500) {
-        motores.setSpeed(50, 50);
+        _drive.setSpeed(50, 50);
         return;
     }
 
     if(rawFrenteEsq <= 500) {
-        motores.setSpeed(-55, 55);
+        _drive.setSpeed(-55, 55);
         _ultimoLado = Direction::Left;
         return;
     }
 
     if(rawFrenteDir <= 500) {
-        motores.setSpeed(55, -55);
+        _drive.setSpeed(55, -55);
         _ultimoLado = Direction::Right;
         return;
     }
 
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(50, -50);
+        _drive.setSpeed(50, -50);
     }
     else {
-        motores.setSpeed(-50, 50);
+        _drive.setSpeed(-50, 50);
     }
 
-    motores.setSpeed(_velSemAlvo, _velSemAlvo);
+    _drive.setSpeed(_velSemAlvo, _velSemAlvo);
 }
 
-void CaiporaAuto::_buscaLenta(Drive &motores, uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
+void CaiporaAuto::_buscaLenta(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
                               uint16_t rawLateralDir, int rawLdr) {
 
     if(rawLdr < LIMIAR_LDR) {
-        motores.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
+        _drive.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
         return;
     }
 
     if(rawFrenteEsq <= 500 && rawFrenteDir <= 500) {
-        motores.setSpeed(35, 35);
+        _drive.setSpeed(35, 35);
         return;
     }
 
     if(rawFrenteEsq <= 500) {
-        motores.setSpeed(-55, 55);
+        _drive.setSpeed(-55, 55);
         _ultimoLado = Direction::Left;
         return;
     }
 
     if(rawFrenteDir <= 500) {
-        motores.setSpeed(55, -55);
+        _drive.setSpeed(55, -55);
         _ultimoLado = Direction::Right;
         return;
     }
 
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(50, -50);
+        _drive.setSpeed(50, -50);
     }
     else {
-        motores.setSpeed(-50, 50);
+        _drive.setSpeed(-50, 50);
     }
 
-    motores.setSpeed(_velSemAlvo, _velSemAlvo);
+    _drive.setSpeed(_velSemAlvo, _velSemAlvo);
 }
 
 String CaiporaAuto::getSensorStatusJSON() {

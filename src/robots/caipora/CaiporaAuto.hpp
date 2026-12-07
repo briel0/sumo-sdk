@@ -13,10 +13,10 @@ class CaiporaAuto : public CombatStrategy {
     static constexpr int PIN_XSHUT_FRENTE_DIR = 27;
     static constexpr int PIN_XSHUT_LATERAL_DIR = 14;
 
-    CaiporaAuto();
+    CaiporaAuto(Drive &drive, WeaponSystem &weapons);
     void init() override;
     void configure(const AutoStrategy &cfg) override;
-    void autoEngage(Drive &motores, WeaponSystem &armas) override;
+    void engage() override;
     String getSensorStatusJSON() override;
 
   private:
@@ -33,7 +33,7 @@ class CaiporaAuto : public CombatStrategy {
     // sensor não subiu (ou nunca vai subir por crosstalk entre os 4 no mesmo
     // barramento), a busca/telemetria ignora ele em vez de chamar
     // hasTargetWithin()/readRaw() num sensor morto e arriscar o timeout de
-    // 500ms (ToFSensor::init()) travando o autoEngage() inteiro.
+    // 500ms (ToFSensor::init()) travando o engage() inteiro.
     bool _frenteEsqOk = false;
     bool _lateralEsqOk = false;
     bool _frenteDirOk = false;
@@ -75,13 +75,13 @@ class CaiporaAuto : public CombatStrategy {
     int _velSemAlvo = 0;
 
     // Mesmo esquema do ArruelaAuto: o configure() escolhe a função uma única vez
-    // e o autoEngage() só desreferencia o ponteiro.
-    using BuscaFn = void (CaiporaAuto::*)(Drive &motores, uint16_t rawFrenteEsq, uint16_t rawLateralEsq,
-                                          uint16_t rawFrenteDir, uint16_t rawLateralDir, int rawLdr);
+    // e o engage() só desreferencia o ponteiro.
+    using BuscaFn = void (CaiporaAuto::*)(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
+                                          uint16_t rawLateralDir, int rawLdr);
     BuscaFn _buscaAtual = &CaiporaAuto::_buscaRapida;
 
-    void _buscaRapida(Drive &motores, uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
-                      uint16_t rawLateralDir, int rawLdr);
-    void _buscaLenta(Drive &motores, uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
-                     uint16_t rawLateralDir, int rawLdr);
+    void _buscaRapida(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir, uint16_t rawLateralDir,
+                      int rawLdr);
+    void _buscaLenta(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir, uint16_t rawLateralDir,
+                     int rawLdr);
 };

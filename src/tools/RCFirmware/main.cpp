@@ -13,18 +13,18 @@
 // separação — só perdeu a troca por IR em runtime, agora é reflash pra
 // trocar de modo.
 
-Drive motores(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
-WeaponSystem sistemaDeArmas;
+Drive drive(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
+WeaponSystem weapons;
 IRReader ir;
 StatusLed statusLed;
-RCMode modoRC;
+RCMode rcMode(drive, weapons, statusLed);
 
 void setup() {
     Serial.begin(115200);
     Serial.println("[MAIN] Inicializando subsistemas do Sumô (firmware RC).");
 
-    motores.initPolarity();
-    Serial.printf("[MAIN] Polaridade dos motores: config #%u\n", motores.currentPolarity());
+    drive.initPolarity();
+    Serial.printf("[MAIN] Polaridade dos motores: config #%u\n", drive.currentPolarity());
     statusLed.init(LED_BUILTIN, Config::PIN_STATUS_LED, Config::STATUS_LED_COUNT);
     delay(500);
 
@@ -32,12 +32,12 @@ void setup() {
     statusLed.confirmStep();
 
     for(int i = 0; i < Config::NUM_SERVOS; i++) {
-        sistemaDeArmas.addServo(Config::SERVOS[i]);
+        weapons.addServo(Config::SERVOS[i]);
     }
-    sistemaDeArmas.init();
+    weapons.init();
     statusLed.confirmStep();
 
-    modoRC.init();
+    rcMode.init();
     ir.shutdown();
     Serial.println("[MAIN] Modo RC engatilhado.");
 
@@ -50,19 +50,19 @@ void loop() {
     ir.update();
 
     if(ir.stop()) {
-        motores.setSpeed(0, 0);
+        drive.setSpeed(0, 0);
         Serial.println("[MAIN] COMANDO DE PARAGEM (3). Reiniciando o sistema...");
         delay(50);
         ESP.restart();
     }
 
-    if(!modoRC.controllerConnected()) {
+    if(!rcMode.controllerConnected()) {
         statusLed.pairingWave();
     }
     else {
         statusLed.setAll(CRGB::Green); // limpa o laranja residual
     }
-    modoRC.run(motores, sistemaDeArmas, statusLed);
+    rcMode.run();
 
     yield();
 }

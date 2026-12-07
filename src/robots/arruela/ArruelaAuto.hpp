@@ -8,10 +8,10 @@
 
 class ArruelaAuto : public CombatStrategy {
   public:
-    ArruelaAuto();
+    ArruelaAuto(Drive &drive, WeaponSystem &weapons);
     void init() override;
     void configure(const AutoStrategy &cfg) override;
-    void autoEngage(Drive &motores, WeaponSystem &armas) override;
+    void engage() override;
     String getSensorStatusJSON() override;
 
   private:
@@ -71,30 +71,30 @@ class ArruelaAuto : public CombatStrategy {
 
     // BUSCA_PINBALL_ASA: ate bater esse tanto de vezes na linha, ignora os
     // JS40F e so anda reto rebatendo na borda; dai em diante vira a PINBALL.
-    // _batidasLinha conta cada fuga de borda que comeca (o autoEngage soma).
+    // _batidasLinha conta cada fuga de borda que comeca (o engage soma).
     static constexpr int BATIDAS_PINBALL_ASA = 3;
     int _batidasLinha = 0;
 
     // Cada busca do site e uma funcao propria com esta assinatura, e ela recebe o
     // frame inteiro — inclusive viuFrente. Isso e de proposito: quando atacar e
     // decisao do modo, nao regra global, e e o que deixa a BUSCA_TOF ignorar o
-    // JS40F frontal. O configure() escolhe a funcao uma unica vez; o autoEngage()
+    // JS40F frontal. O configure() escolhe a funcao uma unica vez; o engage()
     // so desreferencia o ponteiro, entao nao existe switch de id dentro do loop.
-    using BuscaFn = void (ArruelaAuto::*)(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
+    using BuscaFn = void (ArruelaAuto::*)(bool viuEsq, bool viuDir, bool viuFrente);
     BuscaFn _buscaAtual = &ArruelaAuto::_buscaPadrao;
 
-    void _buscaPadrao(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaLenta(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaPinball(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaPinballAsa(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaToF(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaGatoPreto(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
+    void _buscaPadrao(bool viuEsq, bool viuDir, bool viuFrente);
+    void _buscaLenta(bool viuEsq, bool viuDir, bool viuFrente);
+    void _buscaPinball(bool viuEsq, bool viuDir, bool viuFrente);
+    void _buscaPinballAsa(bool viuEsq, bool viuDir, bool viuFrente);
+    void _buscaToF(bool viuEsq, bool viuDir, bool viuFrente);
+    void _buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente);
 
     // BUSCA_BALA_TENSA: mesma deteccao da BUSCA_TOF (reaproveita LIMIAR_TOF_MM,
     // INTERVALO_TOF_MS e o cache _ultimaLeituraToF/_toFViuAlvo), mas em vez de
     // atacar reto na confirmacao ela dispara uma MACRO_CURVINHA (Config.hpp)
     // pro ultimo lado conhecido, via _player.
-    void _buscaBalaTensa(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
+    void _buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente);
 
-    void _ataque(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente);
+    void _ataque(bool viuEsq, bool viuDir, bool viuFrente);
 };

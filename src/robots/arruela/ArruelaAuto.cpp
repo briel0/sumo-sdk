@@ -4,9 +4,10 @@
 #include "WeaponSystem.hpp"
 #include <Arduino.h>
 
-ArruelaAuto::ArruelaAuto()
-    : _sensorEsq(Config::PIN_JS_ESQ), _sensorDir(Config::PIN_JS_DIR), _sensorFrontal(Config::PIN_JS_FRONT),
-      _sensorDistancia(), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
+ArruelaAuto::ArruelaAuto(Drive &drive, WeaponSystem &weapons)
+    : CombatStrategy(drive, weapons), _sensorEsq(Config::PIN_JS_ESQ), _sensorDir(Config::PIN_JS_DIR),
+      _sensorFrontal(Config::PIN_JS_FRONT), _sensorDistancia(),
+      _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
       _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR) {}
 
 void ArruelaAuto::init() {
@@ -100,7 +101,7 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
     _batidasLinha = 0;
 }
 
-void ArruelaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
+void ArruelaAuto::engage() {
     // 1. Prioridade maxima absoluta: LINHA BRANCA. Vem antes de qualquer busca —
     // nao adianta ganhar o alvo e perder o dojo.
     bool leuEsq = _linhaEsq.hasWhiteLine();
@@ -125,7 +126,7 @@ void ArruelaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
 
     // 2. Com a fuga tocando, ela e dona dos motores: nem busca nem ataque opinam.
     if(_player.isPlaying()) {
-        _player.update(motores);
+        _player.update(_drive);
         return;
     }
 
@@ -142,84 +143,84 @@ void ArruelaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
         _ultimoLado = Direction::Right;
     }
 
-    // Quem decide atacar e o modo de busca, nao o autoEngage: cada busca recebe o
+    // Quem decide atacar e o modo de busca, nao o engage: cada busca recebe o
     // frame completo e define seu proprio gatilho de ataque.
-    (this->*_buscaAtual)(motores, viuEsq, viuDir, viuFrente);
+    (this->*_buscaAtual)(viuEsq, viuDir, viuFrente);
 }
 
-void ArruelaAuto::_buscaPadrao(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::_buscaPadrao(bool viuEsq, bool viuDir, bool viuFrente) {
     if(viuFrente) {
-        _ataque(motores, viuEsq, viuDir, viuFrente);
+        _ataque(viuEsq, viuDir, viuFrente);
         return;
     }
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
         return;
     }
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
     }
     else {
-        motores.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
     }
 }
 
 // Igual a PINBALL do Smoker: em vez de girar parado quando nao ve ninguem,
-// anda reto devagar ate a fuga de borda (la no autoEngage) rebater pra dentro.
-void ArruelaAuto::_buscaPinball(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+// anda reto devagar ate a fuga de borda (la no engage) rebater pra dentro.
+void ArruelaAuto::_buscaPinball(bool viuEsq, bool viuDir, bool viuFrente) {
     if(viuFrente) {
-        _ataque(motores, viuEsq, viuDir, viuFrente);
+        _ataque(viuEsq, viuDir, viuFrente);
         return;
     }
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
         return;
     }
 
-    motores.setSpeed(VEL_PINBALL, VEL_PINBALL);
+    _drive.setSpeed(VEL_PINBALL, VEL_PINBALL);
 }
 
 // PINBALL que comeca cega: ate a terceira batida na linha so anda reto e
 // deixa a fuga de borda rebater. Depois disso e a PINBALL normal.
-void ArruelaAuto::_buscaPinballAsa(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::_buscaPinballAsa(bool viuEsq, bool viuDir, bool viuFrente) {
     if(_batidasLinha < BATIDAS_PINBALL_ASA) {
-        motores.setSpeed(VEL_PINBALL, VEL_PINBALL);
+        _drive.setSpeed(VEL_PINBALL, VEL_PINBALL);
         return;
     }
 
-    _buscaPinball(motores, viuEsq, viuDir, viuFrente);
+    _buscaPinball(viuEsq, viuDir, viuFrente);
 }
 
-void ArruelaAuto::_buscaLenta(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::_buscaLenta(bool viuEsq, bool viuDir, bool viuFrente) {
     if(viuFrente) {
-        _ataque(motores, viuEsq, viuDir, viuFrente);
+        _ataque(viuEsq, viuDir, viuFrente);
         return;
     }
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
     }
 }
 
-void ArruelaAuto::_buscaToF(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::_buscaToF(bool viuEsq, bool viuDir, bool viuFrente) {
 
     (void)viuFrente;
 
@@ -233,7 +234,7 @@ void ArruelaAuto::_buscaToF(Drive &motores, bool viuEsq, bool viuDir, bool viuFr
 
     if(_toFViuAlvo) {
         // O ToF olha pra frente, entao alvo no alcance e alvo na cara: vai pra cima.
-        _ataque(motores, viuEsq, viuDir, true);
+        _ataque(viuEsq, viuDir, true);
         return;
     }
 
@@ -243,22 +244,22 @@ void ArruelaAuto::_buscaToF(Drive &motores, bool viuEsq, bool viuDir, bool viuFr
     // Os laterais seguem orientando o giro: eles trazem o oponente pro arco
     // frontal e o ToF confirma a distancia.
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
     }
 }
 
-void ArruelaAuto::_buscaBalaTensa(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::_buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente) {
     (void)viuFrente;
 
     // Mesma leitura espacada da BUSCA_TOF — reaproveita o cache
@@ -271,7 +272,7 @@ void ArruelaAuto::_buscaBalaTensa(Drive &motores, bool viuEsq, bool viuDir, bool
 
     if(_toFViuAlvo) {
         // Em vez de partir reto pra cima, dispara uma curvinha pro ultimo
-        // lado conhecido. autoEngage() confere _player.isPlaying() antes de
+        // lado conhecido. engage() confere _player.isPlaying() antes de
         // chamar a busca de novo, entao a partir daqui quem dirige os
         // motores e' o MotionPlayer ate a macro terminar.
         const MotionSequence &curvinha =
@@ -284,22 +285,22 @@ void ArruelaAuto::_buscaBalaTensa(Drive &motores, bool viuEsq, bool viuDir, bool
     // Fora do alcance: mesma varredura das outras buscas — laterais orientam
     // o giro, cegueira total gira pro ultimo lado conhecido.
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
     }
 }
 
-void ArruelaAuto::_buscaGatoPreto(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::_buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente) {
 
     (void)viuFrente;
 
@@ -316,50 +317,50 @@ void ArruelaAuto::_buscaGatoPreto(Drive &motores, bool viuEsq, bool viuDir, bool
 
     if(_toFViuAlvo) {
         _buscaAtual = &ArruelaAuto::_buscaPadrao;
-        _buscaPadrao(motores, viuEsq, viuDir, viuFrente);
+        _buscaPadrao(viuEsq, viuDir, viuFrente);
         return;
     }
 
     if(millis() - _inicioGatoPreto >= DURACAO_GATO_PRETO_MS) {
         _buscaAtual = &ArruelaAuto::_buscaPadrao;
-        _buscaPadrao(motores, viuEsq, viuDir, viuFrente);
+        _buscaPadrao(viuEsq, viuDir, viuFrente);
         return;
     }
 
     if(viuEsq) {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
     if(_ultimoLado == Direction::Right) {
-        motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
-        motores.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
     }
 }
 
-void ArruelaAuto::_ataque(Drive &motores, bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::_ataque(bool viuEsq, bool viuDir, bool viuFrente) {
     if(!viuFrente && !viuEsq && !viuDir) {
-        motores.setSpeed(0, 0);
+        _drive.setSpeed(0, 0);
         return;
     }
     if(viuFrente) {
-        motores.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
+        _drive.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
         return;
     }
     if(viuEsq && !viuDir) {
-        motores.setSpeed(VEL_ATAQUE_REDUZIDA, VEL_ATAQUE_MAX);
+        _drive.setSpeed(VEL_ATAQUE_REDUZIDA, VEL_ATAQUE_MAX);
         return;
     }
     if(viuDir && !viuEsq) {
-        motores.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_REDUZIDA);
+        _drive.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_REDUZIDA);
         return;
     }
-    motores.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
+    _drive.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
 }
 
 String ArruelaAuto::getSensorStatusJSON() {

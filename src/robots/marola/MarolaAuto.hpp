@@ -7,10 +7,10 @@
 
 class MarolaAuto : public CombatStrategy {
   public:
-    MarolaAuto();
+    MarolaAuto(Drive &drive, WeaponSystem &weapons);
     void init() override;
     void configure(const AutoStrategy &cfg) override;
-    void autoEngage(Drive &motores, WeaponSystem &armas) override;
+    void engage() override;
     String getSensorStatusJSON() override;
 
   private:
@@ -36,12 +36,12 @@ class MarolaAuto : public CombatStrategy {
     unsigned long _tempoEntradaCombate = 0;
 
     // 100ms: anda durante a espera. 500ms: bloqueante — fica parado até a
-    // asa abrir e só então sai andando (ver autoEngage()).
+    // asa abrir e só então sai andando (ver engage()).
     bool _bloqueiaAteAbrir = false;
 
     // ASA_DELAY_100_GIRO: aponta pra MACRO_GIRO_INICIAL_ESQUERDA/DIREITA (Config.hpp)
     // conforme cfg.direction — nullptr fora desse modo. Tocada uma vez ao
-    // entrar em combate, antes do avanço reto — ver autoEngage().
+    // entrar em combate, antes do avanço reto — ver engage().
     const MotionSequence *_giroInicialMacro = nullptr;
 
     // Auto simplificado: anda pra frente até o STOP do IR (botão 3, ver

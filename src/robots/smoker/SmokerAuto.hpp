@@ -8,10 +8,10 @@
 
 class SmokerAuto : public CombatStrategy {
   public:
-    SmokerAuto();
+    SmokerAuto(Drive &drive, WeaponSystem &weapons);
     void init() override;
     void configure(const AutoStrategy &cfg) override;
-    void autoEngage(Drive &motores, WeaponSystem &armas) override;
+    void engage() override;
     String getSensorStatusJSON() override;
 
   private:
@@ -59,7 +59,7 @@ class SmokerAuto : public CombatStrategy {
     static constexpr int VEL_BUSCA_GIRO = 80;
     static constexpr int VEL_ATAQUE_MAX = 100;
 
-    void _busca(Drive &motores, bool viuEsq, bool viuDir);
-    void _buscaPinball(Drive &motores, bool viuEsq, bool viuDir);
-    void _ataque(Drive &motores);
+    void _busca(bool viuEsq, bool viuDir);
+    void _buscaPinball(bool viuEsq, bool viuDir);
+    void _ataque();
 };
