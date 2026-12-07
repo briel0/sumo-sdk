@@ -6,6 +6,4 @@ namespace Config {
 
     static constexpr const char *ROBOT_NAME = "Arruela";
 
-    static constexpr bool SKIP_SITE_CONFIG = false;
-
 }

@@ -57,15 +57,6 @@ void AutoMode::init() {
 
     _strategy.init();
 
-    if(Config::SKIP_SITE_CONFIG) {
-        // Sem portal: nunca sobe WiFi, direto pra READY com o AutoStrategy
-        // default (macro 0, sem direção, sem arma — a estratégia se vira
-        // sozinha com isso, ver MarolaAuto).
-        _state = State::Ready;
-        Serial.println("[AUTO] Sem configuracao pelo site. Aguardando largada IR (2).");
-        return;
-    }
-
     _state = State::SelectingStrategy;
 
     _bench.begin();
@@ -127,17 +118,6 @@ void AutoMode::run(bool irStart, bool irReady) {
             }
             if(irStart) {
                 _readyReceived = false;
-
-                if(Config::SKIP_SITE_CONFIG) {
-                    // Sem macro de abertura vinda do site: a própria estratégia
-                    // arma e anda no mesmo frame (ver MarolaAuto::engage()),
-                    // então vai direto pro combate em vez de esperar
-                    // Opening — senão a arma só abriria depois da
-                    // macro de saque terminar.
-                    _state = State::Fighting;
-                    Serial.println("[AUTO] LARGADA! Indo direto pro combate.");
-                    break;
-                }
 
                 _state = State::Opening;
 
