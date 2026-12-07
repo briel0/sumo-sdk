@@ -2,7 +2,7 @@
 #include "./RobotTypes.hpp"
 
 // Perfil do firmware RC do Caipora (src/tools/RCFirmware/main.cpp) —
-// separado de profiles/caipora.hpp (o do AUTO) porque o RC não usa nada de
+// separado de robots/caipora/Profile.hpp (o do AUTO) porque o RC não usa nada de
 // estratégia autônoma: sem UI_PROFILE_JSON nem os pinos de
 // sensor (ToF/linha/LDR), só o que RCMode/Receiver realmente tocam. Valores
 // físicos (pinos de motor, servo, throttle) são os mesmos do Caipora real —

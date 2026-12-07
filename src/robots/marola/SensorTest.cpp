@@ -7,7 +7,7 @@
     analogico) — entao nao ha bring-up de I2C, so leitura direta dos pinos.
 
     Os pinos vem do proprio Config:: (perfil ativo via -DROBOT_MAROLA, ver
-    include/profiles/marola.hpp), entao o que este teste valida e o que o
+    src/robots/marola/Profile.hpp), entao o que este teste valida e o que o
     robo usa em combate — nao uma copia que envelhece sozinha.
 
         make sensores-marola

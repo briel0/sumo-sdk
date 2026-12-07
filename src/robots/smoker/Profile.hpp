@@ -30,7 +30,7 @@ namespace Config {
     static constexpr int IR_FRONT = 36;
 
     // Transistor na placa que liga a alimentação dos três JS40F. Precisa ir
-    // pra HIGH o mais cedo possível no boot (ver main.cpp/SmokerSensorTest.cpp)
+    // pra HIGH o mais cedo possível no boot (ver main.cpp e SensorTest.cpp)
     // pra dar o máximo de tempo de estabilização antes de ler qualquer sensor.
     static constexpr int PIN_JS_POWER = 25;
 

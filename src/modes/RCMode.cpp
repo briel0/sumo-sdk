@@ -72,7 +72,7 @@ void RCMode::handleMacros(Drive &motores, WeaponSystem &armas) {
 
 #if defined(ROBOT_MAROLA) || defined(ROBOT_ARRUELA)
     // MACRO_CURVINHA_DIREITA/ESQUERDA só existem nesses dois profiles (ver
-    // include/profiles/) — sem esse guard, o RC do Caipora/Smoker não compila.
+    // src/robots/) — sem esse guard, o RC do Caipora/Smoker não compila.
     else if(receptor.r1()) {
         triggerMacro(Config::MACRO_CURVINHA_DIREITA);
     }
