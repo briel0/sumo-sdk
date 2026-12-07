@@ -28,10 +28,10 @@ void SmokerAuto::configure(const AutoStrategy &cfg) {
     // site: quem sai pra direita termina com o adversario a esquerda, e
     // vice-versa. Sem lado escolhido ('X') o saque toca a esquerda, entao a
     // busca comeca pela direita.
-    _ultimoLado = cfg.direction == 'D' ? Direction::Left : Direction::Right;
+    _ultimoLado = cfg.lado == Lado::Direita ? Direction::Left : Direction::Right;
 
     // Id desconhecido cai na PADRAO pelo default — nunca deixa o robô sem busca.
-    switch(cfg.search) {
+    switch(cfg.busca) {
         case BUSCA_IR:
             _buscaIr = true;
             _pinball = false;

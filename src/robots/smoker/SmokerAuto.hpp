@@ -37,10 +37,12 @@ class SmokerAuto : public CombatStrategy {
 
     Direction _ultimoLado = Direction::Left;
 
-    // Ids de busca que chegam do site (AutoStrategy::search).
-    static constexpr int BUSCA_PADRAO = 1;
-    static constexpr int BUSCA_IR = 2;
-    static constexpr int BUSCA_PINBALL = 3;
+    // Ids de busca que chegam do site (AutoStrategy::busca).
+    enum Busca : int {
+        BUSCA_PADRAO = 1,
+        BUSCA_IR = 2,
+        BUSCA_PINBALL = 3,
+    };
 
     // BUSCA IR: mesma logica da PADRAO, mas quem decide sao os tres TSSP4038
     // no lugar dos JS40F, e o transistor do PIN_SENSOR_POWER fica desligado. O

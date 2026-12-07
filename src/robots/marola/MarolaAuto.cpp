@@ -24,7 +24,7 @@ void MarolaAuto::configure(const AutoStrategy &cfg) {
     _velAvanco = VEL_ATAQUE_MAX;
     _frentaoAposTempo = false;
 
-    switch(cfg.search) {
+    switch(cfg.busca) {
         case BUSCA_LINHA_FRENTAO:
             _atrasoAbrirAsaMs = 100;
             _bloqueiaAteAbrir = false;
@@ -48,9 +48,9 @@ void MarolaAuto::configure(const AutoStrategy &cfg) {
             _atrasoAbrirAsaMs = 100;
             _bloqueiaAteAbrir = false;
             _giroInicialMacro =
-                cfg.direction == 'D' ? &Config::MACRO_GIRO_INICIAL_DIREITA : &Config::MACRO_GIRO_INICIAL_ESQUERDA;
+                cfg.lado == Lado::Direita ? &Config::MACRO_GIRO_INICIAL_DIREITA : &Config::MACRO_GIRO_INICIAL_ESQUERDA;
             Serial.printf("[MAROLA] Asa abre durante os 100ms, com giro inicial pra %s antes de avançar.\n",
-                          cfg.direction == 'D' ? "direita" : "esquerda");
+                          cfg.lado == Lado::Direita ? "direita" : "esquerda");
             break;
         case ASA_DELAY_100:
         default:

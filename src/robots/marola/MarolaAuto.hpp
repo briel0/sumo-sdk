@@ -26,11 +26,13 @@ class MarolaAuto : public CombatStrategy {
 
     // Ids de busca que chegam do site — aqui reaproveitados como escolha do
     // delay pra abrir a asa (unica config do Marola).
-    static constexpr int ASA_DELAY_100 = 1;
-    static constexpr int ASA_DELAY_500 = 2;
-    static constexpr int ASA_DELAY_100_GIRO = 3;
-    static constexpr int BUSCA_LINHA = 4;
-    static constexpr int BUSCA_LINHA_FRENTAO = 5;
+    enum Busca : int {
+        ASA_DELAY_100 = 1,
+        ASA_DELAY_500 = 2,
+        ASA_DELAY_100_GIRO = 3,
+        BUSCA_LINHA = 4,
+        BUSCA_LINHA_FRENTAO = 5,
+    };
 
     unsigned long _atrasoAbrirAsaMs = 100;
     unsigned long _tempoEntradaCombate = 0;
@@ -40,7 +42,7 @@ class MarolaAuto : public CombatStrategy {
     bool _bloqueiaAteAbrir = false;
 
     // ASA_DELAY_100_GIRO: aponta pra MACRO_GIRO_INICIAL_ESQUERDA/DIREITA (Config.hpp)
-    // conforme cfg.direction — nullptr fora desse modo. Tocada uma vez ao
+    // conforme cfg.lado — nullptr fora desse modo. Tocada uma vez ao
     // entrar em combate, antes do avanço reto — ver engage().
     const MotionSequence *_giroInicialMacro = nullptr;
 

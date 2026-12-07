@@ -32,14 +32,16 @@ class ArruelaAuto : public CombatStrategy {
 
     Direction _ultimoLado = Direction::Left;
 
-    // Ids de busca que chegam do site (AutoStrategy::search).
-    static constexpr int BUSCA_PADRAO = 1;
-    static constexpr int BUSCA_LENTA = 2;
-    static constexpr int BUSCA_TOF = 3;
-    static constexpr int BUSCA_GATO_PRETO = 4;
-    static constexpr int BUSCA_BALA_TENSA = 5;
-    static constexpr int BUSCA_PINBALL = 6;
-    static constexpr int BUSCA_PINBALL_ASA = 7;
+    // Ids de busca que chegam do site (AutoStrategy::busca).
+    enum Busca : int {
+        BUSCA_PADRAO = 1,
+        BUSCA_LENTA = 2,
+        BUSCA_TOF = 3,
+        BUSCA_GATO_PRETO = 4,
+        BUSCA_BALA_TENSA = 5,
+        BUSCA_PINBALL = 6,
+        BUSCA_PINBALL_ASA = 7,
+    };
 
     static constexpr int VEL_BUSCA_GIRO = 65;  // BUSCA PADRAO: varre rapido
     static constexpr int VEL_BUSCA_LENTA = 55; // BUSCA LENTA: demora em cima do alvo

@@ -197,7 +197,7 @@ namespace Config {
 
     // Giro inicial da ASA 100MS + GIRO (MarolaAuto::ASA_DELAY_100_GIRO): toca uma
     // vez ao entrar em combate, antes do avanço reto — o lado vem da direção
-    // escolhida no site (cfg.direction), igual ao saque cego. Ajuste
+    // escolhida no site (cfg.lado), igual ao saque cego. Ajuste
     // velocidade/duração aqui pra calibrar o ângulo — nenhum outro arquivo
     // precisa mudar.
     static const MotionSequence MACRO_GIRO_INICIAL_ESQUERDA = MACRO(

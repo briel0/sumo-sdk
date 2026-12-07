@@ -36,18 +36,18 @@ static Opening buildOpening(const AutoStrategy &config) {
     // passos marcados com scalesWithDistance. Perfil sem passo marcado
     // usa 100% e a escolha não muda nada.
     int distancePercent = 100;
-    if(config.distance == 'P') {
+    if(config.distancia == Distancia::Perto) {
         distancePercent = Config::DISTANCIA_PERTO_PCT;
     }
-    else if(config.distance == 'L') {
+    else if(config.distancia == Distancia::Longe) {
         distancePercent = Config::DISTANCIA_LONGE_PCT;
     }
 
     // Espera parado antes da macro, digitada no site.
-    const unsigned long startDelayMs = min((unsigned long)config.startDelayMs, ATRASO_INICIAL_MAX_MS);
+    const unsigned long startDelayMs = min((unsigned long)config.atrasoInicialMs, ATRASO_INICIAL_MAX_MS);
 
     const MotionSequence *macro =
-        config.direction == 'D' ? Config::TABELA_MACROS_DIR[macroIdx] : Config::TABELA_MACROS_ESQ[macroIdx];
+        config.lado == Lado::Direita ? Config::TABELA_MACROS_DIR[macroIdx] : Config::TABELA_MACROS_ESQ[macroIdx];
     return {macro, distancePercent, startDelayMs};
 }
 
@@ -123,7 +123,7 @@ void AutoMode::run(bool irStart, bool irReady) {
 
                 // A arma abre (ou nao) junto com a estrategia inicial, nunca no
                 // ready: ate a largada o robo tem que caber nas medidas.
-                if(_config.weapon) {
+                if(_config.armar) {
                     _weapons.deploy();
                 }
 

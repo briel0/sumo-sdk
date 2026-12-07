@@ -61,13 +61,15 @@ class CaiporaAuto : public CombatStrategy {
     uint16_t _rawFrenteDir = SEM_LEITURA_MM;
     uint16_t _rawLateralDir = SEM_LEITURA_MM;
 
-    // Ids de busca que chegam do site (AutoStrategy::search).
+    // Ids de busca que chegam do site (AutoStrategy::busca).
     // As OFENSIVAS sao as mesmas buscas; so muda o que o robo faz sem alvo
     // nenhum a vista (ver _velSemAlvo).
-    static constexpr int BUSCA_RAPIDA = 2; // RAPIDA DEFENSIVA
-    static constexpr int BUSCA_LENTA = 3;  // LENTA DEFENSIVA
-    static constexpr int BUSCA_RAPIDA_OFENSIVA = 4;
-    static constexpr int BUSCA_LENTA_OFENSIVA = 5;
+    enum Busca : int {
+        BUSCA_RAPIDA = 2, // RAPIDA DEFENSIVA
+        BUSCA_LENTA = 3,  // LENTA DEFENSIVA
+        BUSCA_RAPIDA_OFENSIVA = 4,
+        BUSCA_LENTA_OFENSIVA = 5,
+    };
 
     // Sem alvo a vista: a DEFENSIVA fica parada esperando (0), a OFENSIVA
     // avanca reto nessa velocidade. Escolhido no configure().

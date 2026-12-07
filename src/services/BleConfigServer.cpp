@@ -13,6 +13,28 @@ namespace {
     constexpr char SERVICE_UUID[] = "0000ff10-0000-1000-8000-00805f9b34fb";
     constexpr char CHARACTERISTIC_UUID[] = "0000ff11-0000-1000-8000-00805f9b34fb";
 
+    // O site manda o lado e a distância como letras. Letra desconhecida cai
+    // no neutro: sem lado (toca a tabela da esquerda) e distância média.
+    Lado parseLado(char c) {
+        if(c == 'E') {
+            return Lado::Esquerda;
+        }
+        if(c == 'D') {
+            return Lado::Direita;
+        }
+        return Lado::Nenhum;
+    }
+
+    Distancia parseDistancia(char c) {
+        if(c == 'P') {
+            return Distancia::Perto;
+        }
+        if(c == 'L') {
+            return Distancia::Longe;
+        }
+        return Distancia::Medio;
+    }
+
     // Comandos do protocolo — ver a tabela completa na conversa de design
     // (WRITE = 1 byte de comando + payload; READ = resposta do último comando).
     enum BleCommand : uint8_t {
@@ -124,13 +146,13 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
                 break;
             }
             _currentAutoStrategy.macro = buffer[1];
-            _currentAutoStrategy.direction = (char)buffer[2];
-            _currentAutoStrategy.search = buffer[3];
-            _currentAutoStrategy.weapon = buffer[4];
+            _currentAutoStrategy.lado = parseLado((char)buffer[2]);
+            _currentAutoStrategy.busca = buffer[3];
+            _currentAutoStrategy.armar = buffer[4] != 0;
             // Byte opcional: app antigo manda só 5 e cai no médio.
-            _currentAutoStrategy.distance = bufferSize >= 6 ? (char)buffer[5] : 'M';
+            _currentAutoStrategy.distancia = bufferSize >= 6 ? parseDistancia((char)buffer[5]) : Distancia::Medio;
             // Idem: u16 little-endian, em ms. Quem não manda larga sem espera.
-            _currentAutoStrategy.startDelayMs = bufferSize >= 8 ? (unsigned int)(buffer[6] | (buffer[7] << 8)) : 0;
+            _currentAutoStrategy.atrasoInicialMs = bufferSize >= 8 ? (unsigned int)(buffer[6] | (buffer[7] << 8)) : 0;
             _currentAutoStrategy.isNew = true;
             break;
 

@@ -40,12 +40,12 @@ void CaiporaAuto::configure(const AutoStrategy &cfg) {
     // site: quem sai pra direita termina com o adversario a esquerda, e
     // vice-versa. Sem lado escolhido ('X') o saque toca a esquerda, entao a
     // busca comeca pela direita.
-    _ultimoLado = cfg.direction == 'D' ? Direction::Left : Direction::Right;
+    _ultimoLado = cfg.lado == Lado::Direita ? Direction::Left : Direction::Right;
 
     // Id desconhecido cai na RAPIDA pelo default — nunca deixa o robô sem busca.
     _velSemAlvo = 0;
 
-    switch(cfg.search) {
+    switch(cfg.busca) {
         case BUSCA_LENTA_OFENSIVA:
             _buscaAtual = &CaiporaAuto::_buscaLenta;
             _velSemAlvo = VEL_OFENSIVA;

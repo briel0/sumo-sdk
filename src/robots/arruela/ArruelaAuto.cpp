@@ -34,13 +34,13 @@ void ArruelaAuto::init() {
 void ArruelaAuto::configure(const AutoStrategy &cfg) {
     // A busca comeca pelo lado OPOSTO ao da estrategia inicial escolhida no
     // site: quem sai pra direita termina com o adversario a esquerda, e
-    // vice-versa. Sem lado escolhido ('X') o saque toca a esquerda, entao a
+    // vice-versa. Sem lado escolhido (Lado::Nenhum) o saque toca a esquerda, entao a
     // busca comeca pela direita.
-    _ultimoLado = cfg.direction == 'D' ? Direction::Left : Direction::Right;
+    _ultimoLado = cfg.lado == Lado::Direita ? Direction::Left : Direction::Right;
 
     // Cada id do site aponta para uma funcao de busca. Id desconhecido cai no
     // padrao pelo default — nunca deixa o robo sem busca.
-    switch(cfg.search) {
+    switch(cfg.busca) {
         case BUSCA_LENTA:
             _buscaAtual = &ArruelaAuto::_buscaLenta;
             Serial.println("[ARRUELA] Busca LENTA.");
