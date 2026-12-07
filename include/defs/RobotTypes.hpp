@@ -45,8 +45,8 @@ struct AutoStrategy {
 };
 
 enum class Direction {
-    left,
-    right
+    Left,
+    Right
 };
 
 // Isso serve pra deixar mais fácil na hora de escrever as macros no profile

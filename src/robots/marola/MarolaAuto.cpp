@@ -81,8 +81,8 @@ void MarolaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     // Prioridade maxima sobre os motores: LINHA BRANCA. Vem antes do giro
     // inicial, da espera da asa e do avanco — nao adianta ganhar o alvo e
     // perder o dojo.
-    bool leuEsq = _linhaEsq.temLinhaBranca();
-    bool leuDir = _linhaDir.temLinhaBranca();
+    bool leuEsq = _linhaEsq.hasWhiteLine();
+    bool leuDir = _linhaDir.hasWhiteLine();
 
     if(leuEsq || leuDir) {
         // Reinicia o movimento sempre que ve a linha: fica preso no primeiro
@@ -124,8 +124,8 @@ void MarolaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
 
 String MarolaAuto::getSensorStatusJSON() {
     String json = "{";
-    json += "\"Linha Esq\": " + String(_linhaEsq.leituraRaw()) + ", ";
-    json += "\"Linha Dir\": " + String(_linhaDir.leituraRaw()) + ", ";
+    json += "\"Linha Esq\": " + String(_linhaEsq.readRaw()) + ", ";
+    json += "\"Linha Dir\": " + String(_linhaDir.readRaw()) + ", ";
     json += "\"LDR Esq\": " + String(_ldrEsq.readRaw()) + ", ";
     json += "\"LDR Dir\": " + String(_ldrDir.readRaw()) + ", ";
     json += "\"LDR Front\": " + String(_ldrFront.readRaw());

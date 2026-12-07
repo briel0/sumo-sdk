@@ -49,11 +49,11 @@ bool ToFSensor::setSignalRateLimit(float limitMcps) {
     return _sensor.setSignalRateLimit(limitMcps);
 }
 
-bool ToFSensor::temOponente(uint16_t thresholdMm) {
+bool ToFSensor::hasTargetWithin(uint16_t thresholdMm) {
     unsigned long agora = millis();
-    uint16_t dist = leituraRaw();
+    uint16_t dist = readRaw();
 
-    // Filtra timeout, medição inválida (LEITURA_INVALIDA_MM) e "sem alvo" do
+    // Filtra timeout, medição inválida (INVALID_READING_MM) e "sem alvo" do
     // sensor (~8190) para não gerar "falsos positivos" de ataque
     if(dist > 8000) {
         return false;
@@ -62,22 +62,22 @@ bool ToFSensor::temOponente(uint16_t thresholdMm) {
     // Só aceita a leitura se veio de um ciclo de medição novo o bastante desde a
     // última aceita — em vez de reler RESULT_RANGE_STATUS à parte da distância
     // (que corre risco de pegar o ciclo seguinte em modo contínuo sem intervalo).
-    if(agora - _ultimaLeituraMs < INTERVALO_MIN_MS) {
+    if(agora - _lastReadMs < MIN_INTERVAL_MS) {
         return false;
     }
-    _ultimaLeituraMs = agora;
+    _lastReadMs = agora;
 
     return dist < thresholdMm;
 }
 
-uint16_t ToFSensor::leituraRaw() {
+uint16_t ToFSensor::readRaw() {
     // Espera a amostra nova do modo contínuo, igual ao
     // readRangeContinuousMillimeters() da lib.
-    unsigned long inicio = millis();
+    unsigned long start = millis();
     while((_sensor.readReg(VL53L0X::RESULT_INTERRUPT_STATUS) & 0x07) == 0) {
-        if(millis() - inicio > _sensor.getTimeout()) {
-            _ultimoStatus = STATUS_TIMEOUT;
-            return LEITURA_INVALIDA_MM;
+        if(millis() - start > _sensor.getTimeout()) {
+            _lastStatus = STATUS_TIMEOUT;
+            return INVALID_READING_MM;
         }
     }
 
@@ -89,13 +89,13 @@ uint16_t ToFSensor::leituraRaw() {
     _sensor.writeReg(VL53L0X::SYSTEM_INTERRUPT_CLEAR, 0x01);
 
     if(_sensor.last_status != 0) {
-        _ultimoStatus = STATUS_TIMEOUT;
-        return LEITURA_INVALIDA_MM;
+        _lastStatus = STATUS_TIMEOUT;
+        return INVALID_READING_MM;
     }
 
-    _ultimoStatus = (resultado[0] & 0x78) >> 3;
-    if(_ultimoStatus != STATUS_VALIDO) {
-        return LEITURA_INVALIDA_MM;
+    _lastStatus = (resultado[0] & 0x78) >> 3;
+    if(_lastStatus != STATUS_VALID) {
+        return INVALID_READING_MM;
     }
 
     return ((uint16_t)resultado[10] << 8) | resultado[11];

@@ -1,10 +1,10 @@
 #include "Receiver.hpp"
 #include <esp_mac.h>
 
-Receiver *Receiver::instance = nullptr;
+Receiver *Receiver::_instance = nullptr;
 
 Receiver::Receiver() {
-    instance = this;
+    _instance = this;
 }
 
 void Receiver::init() {
@@ -12,16 +12,16 @@ void Receiver::init() {
     // com controles de sessões anteriores antes de você escolher qual aceitar
     BP32.forgetBluetoothKeys();
 
-    isPairingMode = true;
+    _pairingMode = true;
 
     BP32.setup(&Receiver::onConnected, &Receiver::onDisconnected);
     Serial.println("[Receiver] Bluetooth Stack started. Looking for controllers...");
 }
 
 void Receiver::onConnected(ControllerPtr ctl) {
-    if(instance->isPairingMode) {
-        instance->controller = ctl;
-        instance->isPairingMode = false; // trava — só esse controle agora
+    if(_instance->_pairingMode) {
+        _instance->_controller = ctl;
+        _instance->_pairingMode = false; // trava — só esse controle agora
         Serial.printf("[Receiver] ✅ Controle aceito. MAC: " MACSTR "\n", MAC2STR(ctl->getProperties().btaddr));
     }
     else {
@@ -32,15 +32,15 @@ void Receiver::onConnected(ControllerPtr ctl) {
 
 void Receiver::onDisconnected(ControllerPtr ctl) {
     Serial.println("[Receiver] ❌ Controller Disconnected or signal lost!");
-    if(instance) {
-        instance->controller = nullptr;
+    if(_instance) {
+        _instance->_controller = nullptr;
     }
 }
 
 void Receiver::update() {
     BP32.update();
 
-    if(controller && controller->isConnected()) {
+    if(_controller && _controller->isConnected()) {
         updateAxes();
         updateButtons();
     }
@@ -52,96 +52,96 @@ void Receiver::update() {
     // Opcional: Descomente para debugar os eixos na serial
     static unsigned long lastPrint = 0;
     if(millis() - lastPrint > 2000) {
-        Serial.printf("LX: %d | LT: %d | RT: %d\n", leftStickXVal, leftTriggerVal, rightTriggerVal);
+        Serial.printf("LX: %d | LT: %d | RT: %d\n", _leftStickX, _leftTrigger, _rightTrigger);
         lastPrint = millis();
     }
     */
 }
 
 void Receiver::updateAxes() {
-    int rawLT = controller->brake();
-    int rawRT = controller->throttle();
-    int rawLX = controller->axisX();
+    int rawLT = _controller->brake();
+    int rawRT = _controller->throttle();
+    int rawLX = _controller->axisX();
 
     // Mapeamento idêntico à versão mais recente (compatível com os getters do RCMode)
-    leftTriggerVal = (rawLT < TRIGGER_DEADZONE) ? 0 : (rawLT * 100) / 1023;
-    rightTriggerVal = (rawRT < TRIGGER_DEADZONE) ? 0 : (rawRT * 100) / 1023;
+    _leftTrigger = (rawLT < TRIGGER_DEADZONE) ? 0 : (rawLT * 100) / 1023;
+    _rightTrigger = (rawRT < TRIGGER_DEADZONE) ? 0 : (rawRT * 100) / 1023;
 
-    leftStickXVal = (abs(rawLX) < STICKER_DEADZONE) ? 0 : constrain((rawLX * 100) / 511, -100, 100);
+    _leftStickX = (abs(rawLX) < STICKER_DEADZONE) ? 0 : constrain((rawLX * 100) / 511, -100, 100);
 }
 
 void Receiver::updateButtons() {
-    uint8_t currentDpad = controller->dpad();
-    dpadUpFlag = (currentDpad & DPAD_UP) && !(lastDpad & DPAD_UP);
-    dpadDownFlag = (currentDpad & DPAD_DOWN) && !(lastDpad & DPAD_DOWN);
-    lastDpad = currentDpad;
+    uint8_t currentDpad = _controller->dpad();
+    _dpadUp = (currentDpad & DPAD_UP) && !(_lastDpad & DPAD_UP);
+    _dpadDown = (currentDpad & DPAD_DOWN) && !(_lastDpad & DPAD_DOWN);
+    _lastDpad = currentDpad;
 
-    uint16_t currentBtns = controller->buttons();
+    uint16_t currentBtns = _controller->buttons();
 
     bool currentCircle = currentBtns & BUTTON_B;
-    circleFlag = currentCircle && !lastCircle;
-    lastCircle = currentCircle;
+    _circle = currentCircle && !_lastCircle;
+    _lastCircle = currentCircle;
 
     bool currentCross = currentBtns & BUTTON_A;
-    lastCross = currentCross;
+    _lastCross = currentCross;
 
     bool currentSquare = currentBtns & BUTTON_X;
-    squareFlag = currentSquare && !lastSquare;
-    lastSquare = currentSquare;
+    _square = currentSquare && !_lastSquare;
+    _lastSquare = currentSquare;
 
     bool currentTriangle = currentBtns & BUTTON_Y;
-    triangleFlag = currentTriangle && !lastTriangle;
-    lastTriangle = currentTriangle;
+    _triangle = currentTriangle && !_lastTriangle;
+    _lastTriangle = currentTriangle;
 
     bool currentL3 = currentBtns & BUTTON_THUMB_L;
-    l3Flag = currentL3 && !lastL3;
-    lastL3 = currentL3;
+    _l3 = currentL3 && !_lastL3;
+    _lastL3 = currentL3;
 
     bool currentR3 = currentBtns & BUTTON_THUMB_R;
-    r3Flag = currentR3 && !lastR3;
-    lastR3 = currentR3;
+    _r3 = currentR3 && !_lastR3;
+    _lastR3 = currentR3;
 
     bool currentR1 = currentBtns & BUTTON_SHOULDER_R;
-    r1Flag = currentR1 && !lastR1;
-    lastR1 = currentR1;
+    _r1 = currentR1 && !_lastR1;
+    _lastR1 = currentR1;
 
     bool currentL1 = currentBtns & BUTTON_SHOULDER_L;
-    l1Flag = currentL1 && !lastL1;
-    lastL1 = currentL1;
+    _l1 = currentL1 && !_lastL1;
+    _lastL1 = currentL1;
 
     // miscStart() lê MISC_BUTTON_START (Start/Options/+), um bitmask
     // separado de buttons() — não dá pra pegar via currentBtns acima.
-    startFlag = controller->miscStart();
+    _start = _controller->miscStart();
 }
 
 void Receiver::applyFailsafe() {
-    leftTriggerVal = 0;
-    rightTriggerVal = 0;
-    leftStickXVal = 0;
+    _leftTrigger = 0;
+    _rightTrigger = 0;
+    _leftStickX = 0;
 
-    lastDpad = 0;
-    lastCircle = false;
-    lastCross = false;
-    lastSquare = false;
-    lastTriangle = false;
+    _lastDpad = 0;
+    _lastCircle = false;
+    _lastCross = false;
+    _lastSquare = false;
+    _lastTriangle = false;
 
-    dpadUpFlag = false;
-    dpadDownFlag = false;
-    circleFlag = false;
-    squareFlag = false;
-    triangleFlag = false;
+    _dpadUp = false;
+    _dpadDown = false;
+    _circle = false;
+    _square = false;
+    _triangle = false;
 
-    lastL3 = false;
-    l3Flag = false;
+    _lastL3 = false;
+    _l3 = false;
 
-    lastR3 = false;
-    r3Flag = false;
+    _lastR3 = false;
+    _r3 = false;
 
-    lastR1 = false;
-    r1Flag = false;
+    _lastR1 = false;
+    _r1 = false;
 
-    lastL1 = false;
-    l1Flag = false;
+    _lastL1 = false;
+    _l1 = false;
 
-    startFlag = false;
+    _start = false;
 }

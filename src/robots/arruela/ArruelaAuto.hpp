@@ -30,7 +30,7 @@ class ArruelaAuto : public CombatStrategy {
     // site.
     MotionPlayer _player;
 
-    Direction _ultimoLado = Direction::left;
+    Direction _ultimoLado = Direction::Left;
 
     // Ids de busca que chegam do site (AutoStrategy::search).
     static constexpr int BUSCA_PADRAO = 1;
@@ -58,7 +58,7 @@ class ArruelaAuto : public CombatStrategy {
 
     bool _toFViuAlvo = false;
     // Resultado do init() do VL53L0X. Se o sensor nao subiu, a BUSCA_TOF nunca
-    // atacaria (todo temOponente() daria timeout), entao o configure() a recusa.
+    // atacaria (todo hasTargetWithin() daria timeout), entao o configure() a recusa.
     bool _toFOk = false;
 
     // BUSCA_GATO_PRETO: por esse tanto de tempo so alinha com os JS40F (sem

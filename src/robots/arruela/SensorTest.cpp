@@ -112,15 +112,15 @@ void loop() {
         imprimirCabecalho();
     }
 
-    Serial.printf("    %d     %d     %d  |", sensorEsq.temAlvo() ? 1 : 0, sensorDir.temAlvo() ? 1 : 0,
-                  sensorFrontal.temAlvo() ? 1 : 0);
+    Serial.printf("    %d     %d     %d  |", sensorEsq.hasTarget() ? 1 : 0, sensorDir.hasTarget() ? 1 : 0,
+                  sensorFrontal.hasTarget() ? 1 : 0);
     if(toFOk) {
-        Serial.printf("  %5u  |", sensorDistancia.leituraRaw());
+        Serial.printf("  %5u  |", sensorDistancia.readRaw());
     }
     else {
         Serial.print("    off  |");
     }
-    Serial.printf("   %4u    %4u\n", linhaEsq.leituraRaw(), linhaDir.leituraRaw());
+    Serial.printf("   %4u    %4u\n", linhaEsq.readRaw(), linhaDir.readRaw());
 
     linhasImpressas++;
 }

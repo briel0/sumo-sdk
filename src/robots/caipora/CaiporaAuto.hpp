@@ -27,12 +27,12 @@ class CaiporaAuto : public CombatStrategy {
     ToFSensor _vlLateralDir;
     MotionPlayer _player;
 
-    Direction _ultimoLado = Direction::left;
+    Direction _ultimoLado = Direction::Left;
 
     // Resultado do init() de cada VL53L0X (igual _toFOk do ArruelaAuto). Se um
     // sensor não subiu (ou nunca vai subir por crosstalk entre os 4 no mesmo
     // barramento), a busca/telemetria ignora ele em vez de chamar
-    // temOponente()/leituraRaw() num sensor morto e arriscar o timeout de
+    // hasTargetWithin()/readRaw() num sensor morto e arriscar o timeout de
     // 500ms (ToFSensor::init()) travando o autoEngage() inteiro.
     bool _frenteEsqOk = false;
     bool _lateralEsqOk = false;

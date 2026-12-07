@@ -60,7 +60,7 @@ void loop() {
         statusLed.pairingWave();
     }
     else {
-        statusLed.setState(CRGB::Green); // limpa o laranja residual
+        statusLed.setAll(CRGB::Green); // limpa o laranja residual
     }
     modoRC.run(motores, sistemaDeArmas, statusLed);
 

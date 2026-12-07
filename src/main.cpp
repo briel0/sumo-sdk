@@ -84,10 +84,10 @@ void loop() {
             statusLed.setAll(CRGB::Red);
         }
         if(!modoAuto.readyReceived()) {
-            statusLed.setState(CRGB::Orange);
+            statusLed.setAll(CRGB::Orange);
         }
         if(ir.start()) {
-            statusLed.setState(CRGB::Black);
+            statusLed.setAll(CRGB::Black);
         }
     }
     modoAuto.run(motores, sistemaDeArmas, ir.start(), ir.ready());

@@ -68,21 +68,21 @@ static void subirToF(const char *nome, int indice, int pinoXshut, uint8_t addr, 
 }
 
 // Imprime a distancia. Leitura descartada sai como eNN (codigo de status do
-// VL53L0X, ver ToFSensor::STATUS_VALIDO) ou t/o (timeout / falha de I2C).
+// VL53L0X, ver ToFSensor::STATUS_VALID) ou t/o (timeout / falha de I2C).
 static void imprimirDistancia(bool ok, ToFSensor &sensor) {
     if(!ok) {
         Serial.print("   off");
         return;
     }
-    uint16_t mm = sensor.leituraRaw();
-    if(mm != ToFSensor::LEITURA_INVALIDA_MM) {
+    uint16_t mm = sensor.readRaw();
+    if(mm != ToFSensor::INVALID_READING_MM) {
         Serial.printf(" %5u", mm);
     }
-    else if(sensor.ultimoStatus() == ToFSensor::STATUS_TIMEOUT) {
+    else if(sensor.lastStatus() == ToFSensor::STATUS_TIMEOUT) {
         Serial.print("   t/o");
     }
     else {
-        Serial.printf("   e%02u", sensor.ultimoStatus());
+        Serial.printf("   e%02u", sensor.lastStatus());
     }
 }
 

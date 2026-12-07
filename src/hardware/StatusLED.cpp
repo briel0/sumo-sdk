@@ -32,22 +32,7 @@ void StatusLed::confirmStep() {
 }
 
 void StatusLed::setAll(CRGB color) {
-    for(int i = 0; i < _numLeds; i++) {
-        _leds[i] = color;
-    }
-    FastLED.show();
-}
-
-void StatusLed::blinkDebug(int times, int intervalMs) {
-    for(int i = 0; i < times; i++) {
-        digitalWrite(_debugPin, HIGH);
-        delay(intervalMs);
-        digitalWrite(_debugPin, LOW);
-        delay(intervalMs);
-    }
-}
-
-void StatusLed::setState(CRGB color) {
+    // Só manda pra fita quando alguma cor muda: dá pra chamar todo frame.
     bool changed = false;
     for(int i = 0; i < _numLeds; i++) {
         if(_leds[i] != color) {
@@ -57,6 +42,15 @@ void StatusLed::setState(CRGB color) {
     }
     if(changed)
         FastLED.show();
+}
+
+void StatusLed::blinkDebug(int times, int intervalMs) {
+    for(int i = 0; i < times; i++) {
+        digitalWrite(_debugPin, HIGH);
+        delay(intervalMs);
+        digitalWrite(_debugPin, LOW);
+        delay(intervalMs);
+    }
 }
 
 void StatusLed::pairingWave() {

@@ -19,7 +19,7 @@ void SmokerAuto::init() {
     _linhaEsq.init();
     _linhaDir.init();
 
-    _ultimoLado = Direction::left;
+    _ultimoLado = Direction::Left;
     _player.stop();
 }
 
@@ -28,7 +28,7 @@ void SmokerAuto::configure(const AutoStrategy &cfg) {
     // site: quem sai pra direita termina com o adversario a esquerda, e
     // vice-versa. Sem lado escolhido ('X') o saque toca a esquerda, entao a
     // busca comeca pela direita.
-    _ultimoLado = cfg.direction == 'D' ? Direction::left : Direction::right;
+    _ultimoLado = cfg.direction == 'D' ? Direction::Left : Direction::Right;
 
     // Id desconhecido cai na PADRAO pelo default — nunca deixa o robô sem busca.
     switch(cfg.search) {
@@ -60,8 +60,8 @@ void SmokerAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
 
     // Prioridade maxima absoluta: LINHA BRANCA. Vem antes de qualquer busca —
     // nao adianta ganhar o alvo e perder o dojo.
-    bool leuEsq = _linhaEsq.temLinhaBranca();
-    bool leuDir = _linhaDir.temLinhaBranca();
+    bool leuEsq = _linhaEsq.hasWhiteLine();
+    bool leuDir = _linhaDir.hasWhiteLine();
 
     if(leuEsq || leuDir) {
         // Reinicia o movimento sempre que ve a linha: fica preso no primeiro
@@ -80,13 +80,13 @@ void SmokerAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
         return;
     }
 
-    bool viuEsq = _sensorEsq.temAlvo();
-    bool viuDir = _sensorDir.temAlvo();
-    bool viuFrente = _sensorFrontal.temAlvo();
+    bool viuEsq = _sensorEsq.hasTarget();
+    bool viuDir = _sensorDir.hasTarget();
+    bool viuFrente = _sensorFrontal.hasTarget();
 
-    bool irEsq = _irEsq.temSinal();
-    bool irDir = _irDir.temSinal();
-    bool irFrente = _irFrontal.temSinal();
+    bool irEsq = _irEsq.hasSignal();
+    bool irDir = _irDir.hasSignal();
+    bool irFrente = _irFrontal.hasSignal();
 
     // BUSCA IR: os JS40F estão sem alimentação, então quem enxerga são os IRs.
     if(_buscaIr) {
@@ -96,9 +96,9 @@ void SmokerAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     }
 
     if(viuEsq)
-        _ultimoLado = Direction::left;
+        _ultimoLado = Direction::Left;
     else if(viuDir)
-        _ultimoLado = Direction::right;
+        _ultimoLado = Direction::Right;
 
     // Frontal manda: alvo na frente ataca reto, sem girar.
     // TESTE: a PINBALL esta sem ataque — tirar o !_pinball pra religar.
@@ -126,7 +126,7 @@ void SmokerAuto::_busca(Drive &motores, bool viuEsq, bool viuDir) {
     }
 
 
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(45, -45);
     }
     else {
@@ -154,14 +154,14 @@ void SmokerAuto::_ataque(Drive &motores) {
 
 String SmokerAuto::getSensorStatusJSON() {
     String json = "{";
-    json += "\"Frontal (JS40F)\": " + String(_sensorFrontal.temAlvo() ? 1 : 0) + ", ";
-    json += "\"Esquerda (JS40F)\": " + String(_sensorEsq.temAlvo() ? 1 : 0) + ", ";
-    json += "\"Direita (JS40F)\": " + String(_sensorDir.temAlvo() ? 1 : 0) + ", ";
-    json += "\"IR Frontal (TSSP4038)\": " + String(_irFrontal.temSinal() ? 1 : 0) + ", ";
-    json += "\"IR Esquerda (TSSP4038)\": " + String(_irEsq.temSinal() ? 1 : 0) + ", ";
-    json += "\"IR Direita (TSSP4038)\": " + String(_irDir.temSinal() ? 1 : 0) + ", ";
-    json += "\"Linha Esq\": " + String(_linhaEsq.leituraRaw()) + ", ";
-    json += "\"Linha Dir\": " + String(_linhaDir.leituraRaw());
+    json += "\"Frontal (JS40F)\": " + String(_sensorFrontal.hasTarget() ? 1 : 0) + ", ";
+    json += "\"Esquerda (JS40F)\": " + String(_sensorEsq.hasTarget() ? 1 : 0) + ", ";
+    json += "\"Direita (JS40F)\": " + String(_sensorDir.hasTarget() ? 1 : 0) + ", ";
+    json += "\"IR Frontal (TSSP4038)\": " + String(_irFrontal.hasSignal() ? 1 : 0) + ", ";
+    json += "\"IR Esquerda (TSSP4038)\": " + String(_irEsq.hasSignal() ? 1 : 0) + ", ";
+    json += "\"IR Direita (TSSP4038)\": " + String(_irDir.hasSignal() ? 1 : 0) + ", ";
+    json += "\"Linha Esq\": " + String(_linhaEsq.readRaw()) + ", ";
+    json += "\"Linha Dir\": " + String(_linhaDir.readRaw());
     json += "}";
     return json;
 }

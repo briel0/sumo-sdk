@@ -23,7 +23,7 @@ void ArruelaAuto::init() {
         Serial.println("[ARRUELA] AVISO: VL53L0X nao subiu. BUSCA POR DISTANCIA indisponivel.");
     }
 
-    _ultimoLado = Direction::left;
+    _ultimoLado = Direction::Left;
     _ultimaLeituraToF = 0;
     _toFViuAlvo = false;
     _inicioGatoPreto = 0;
@@ -35,7 +35,7 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
     // site: quem sai pra direita termina com o adversario a esquerda, e
     // vice-versa. Sem lado escolhido ('X') o saque toca a esquerda, entao a
     // busca comeca pela direita.
-    _ultimoLado = cfg.direction == 'D' ? Direction::left : Direction::right;
+    _ultimoLado = cfg.direction == 'D' ? Direction::Left : Direction::Right;
 
     // Cada id do site aponta para uma funcao de busca. Id desconhecido cai no
     // padrao pelo default — nunca deixa o robo sem busca.
@@ -103,8 +103,8 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
 void ArruelaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     // 1. Prioridade maxima absoluta: LINHA BRANCA. Vem antes de qualquer busca —
     // nao adianta ganhar o alvo e perder o dojo.
-    bool leuEsq = _linhaEsq.temLinhaBranca();
-    bool leuDir = _linhaDir.temLinhaBranca();
+    bool leuEsq = _linhaEsq.hasWhiteLine();
+    bool leuDir = _linhaDir.hasWhiteLine();
 
     if(leuEsq || leuDir) {
         // Batida nova na linha so conta quando nao ha fuga em andamento: os
@@ -131,15 +131,15 @@ void ArruelaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
 
     // 3. Snapshot único — todos os métodos usam o mesmo estado
 
-    bool viuEsq = _sensorEsq.temAlvo();
-    bool viuDir = _sensorDir.temAlvo();
-    bool viuFrente = _sensorFrontal.temAlvo();
+    bool viuEsq = _sensorEsq.hasTarget();
+    bool viuDir = _sensorDir.hasTarget();
+    bool viuFrente = _sensorFrontal.hasTarget();
 
     if(viuEsq) {
-        _ultimoLado = Direction::left;
+        _ultimoLado = Direction::Left;
     }
     else if(viuDir) {
-        _ultimoLado = Direction::right;
+        _ultimoLado = Direction::Right;
     }
 
     // Quem decide atacar e o modo de busca, nao o autoEngage: cada busca recebe o
@@ -160,7 +160,7 @@ void ArruelaAuto::_buscaPadrao(Drive &motores, bool viuEsq, bool viuDir, bool vi
         motores.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
         return;
     }
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
     }
     else {
@@ -211,7 +211,7 @@ void ArruelaAuto::_buscaLenta(Drive &motores, bool viuEsq, bool viuDir, bool viu
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
@@ -228,7 +228,7 @@ void ArruelaAuto::_buscaToF(Drive &motores, bool viuEsq, bool viuDir, bool viuFr
     unsigned long agora = millis();
     if(agora - _ultimaLeituraToF >= INTERVALO_TOF_MS) {
         _ultimaLeituraToF = agora;
-        _toFViuAlvo = _sensorDistancia.temOponente(LIMIAR_TOF_MM);
+        _toFViuAlvo = _sensorDistancia.hasTargetWithin(LIMIAR_TOF_MM);
     }
 
     if(_toFViuAlvo) {
@@ -250,7 +250,7 @@ void ArruelaAuto::_buscaToF(Drive &motores, bool viuEsq, bool viuDir, bool viuFr
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
@@ -266,7 +266,7 @@ void ArruelaAuto::_buscaBalaTensa(Drive &motores, bool viuEsq, bool viuDir, bool
     unsigned long agora = millis();
     if(agora - _ultimaLeituraToF >= INTERVALO_TOF_MS) {
         _ultimaLeituraToF = agora;
-        _toFViuAlvo = _sensorDistancia.temOponente(LIMIAR_TOF_MM);
+        _toFViuAlvo = _sensorDistancia.hasTargetWithin(LIMIAR_TOF_MM);
     }
 
     if(_toFViuAlvo) {
@@ -275,7 +275,7 @@ void ArruelaAuto::_buscaBalaTensa(Drive &motores, bool viuEsq, bool viuDir, bool
         // chamar a busca de novo, entao a partir daqui quem dirige os
         // motores e' o MotionPlayer ate a macro terminar.
         const MotionSequence &curvinha =
-            _ultimoLado == Direction::right ? Config::MACRO_CURVINHA_DIREITA : Config::MACRO_CURVINHA_ESQUERDA;
+            _ultimoLado == Direction::Right ? Config::MACRO_CURVINHA_DIREITA : Config::MACRO_CURVINHA_ESQUERDA;
         _player.play(curvinha);
         Serial.println("[ARRUELA] BALA TENSA: VL confirmou alvo perto. Disparando curvinha.");
         return;
@@ -291,7 +291,7 @@ void ArruelaAuto::_buscaBalaTensa(Drive &motores, bool viuEsq, bool viuDir, bool
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
@@ -311,7 +311,7 @@ void ArruelaAuto::_buscaGatoPreto(Drive &motores, bool viuEsq, bool viuDir, bool
     unsigned long agora = millis();
     if(agora - _ultimaLeituraToF >= INTERVALO_TOF_MS) {
         _ultimaLeituraToF = agora;
-        _toFViuAlvo = _sensorDistancia.temOponente(LIMIAR_GATO_PRETO_MM);
+        _toFViuAlvo = _sensorDistancia.hasTargetWithin(LIMIAR_GATO_PRETO_MM);
     }
 
     if(_toFViuAlvo) {
@@ -334,7 +334,7 @@ void ArruelaAuto::_buscaGatoPreto(Drive &motores, bool viuEsq, bool viuDir, bool
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
     }
     else {
@@ -364,12 +364,12 @@ void ArruelaAuto::_ataque(Drive &motores, bool viuEsq, bool viuDir, bool viuFren
 
 String ArruelaAuto::getSensorStatusJSON() {
     String json = "{";
-    json += "\"Frontal (JS40F)\": " + String(_sensorFrontal.temAlvo() ? 1 : 0) + ", ";
-    json += "\"Esquerda (JS40F)\": " + String(_sensorEsq.temAlvo() ? 1 : 0) + ", ";
-    json += "\"Direita (JS40F)\": " + String(_sensorDir.temAlvo() ? 1 : 0) + ", ";
-    json += "\"Distancia (ToF)\": " + String(_sensorDistancia.leituraRaw()) + ", ";
-    json += "\"Linha Esq\": " + String(_linhaEsq.leituraRaw()) + ", ";
-    json += "\"Linha Dir\": " + String(_linhaDir.leituraRaw());
+    json += "\"Frontal (JS40F)\": " + String(_sensorFrontal.hasTarget() ? 1 : 0) + ", ";
+    json += "\"Esquerda (JS40F)\": " + String(_sensorEsq.hasTarget() ? 1 : 0) + ", ";
+    json += "\"Direita (JS40F)\": " + String(_sensorDir.hasTarget() ? 1 : 0) + ", ";
+    json += "\"Distancia (ToF)\": " + String(_sensorDistancia.readRaw()) + ", ";
+    json += "\"Linha Esq\": " + String(_linhaEsq.readRaw()) + ", ";
+    json += "\"Linha Dir\": " + String(_linhaDir.readRaw());
     json += "}";
     return json;
 }

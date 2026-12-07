@@ -35,7 +35,7 @@ class SmokerAuto : public CombatStrategy {
     // ativo, inclusive por cima da busca escolhida no site.
     MotionPlayer _player;
 
-    Direction _ultimoLado = Direction::left;
+    Direction _ultimoLado = Direction::Left;
 
     // Ids de busca que chegam do site (AutoStrategy::search).
     static constexpr int BUSCA_PADRAO = 1;

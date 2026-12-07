@@ -30,7 +30,7 @@ void CaiporaAuto::init() {
     if(!_lateralDirOk)
         Serial.println("[CAIPORA] AVISO: VL53L0X Lateral Dir nao subiu. Busca vai ignorar esse lado.");
 
-    _ultimoLado = Direction::left;
+    _ultimoLado = Direction::Left;
     _player.stop();
 }
 
@@ -39,7 +39,7 @@ void CaiporaAuto::configure(const AutoStrategy &cfg) {
     // site: quem sai pra direita termina com o adversario a esquerda, e
     // vice-versa. Sem lado escolhido ('X') o saque toca a esquerda, entao a
     // busca comeca pela direita.
-    _ultimoLado = cfg.direction == 'D' ? Direction::left : Direction::right;
+    _ultimoLado = cfg.direction == 'D' ? Direction::Left : Direction::Right;
 
     // Id desconhecido cai na RAPIDA pelo default — nunca deixa o robô sem busca.
     _velSemAlvo = 0;
@@ -78,10 +78,10 @@ void CaiporaAuto::autoEngage(Drive &motores, WeaponSystem &armas) {
     unsigned long agora = millis();
     if(agora - _ultimaLeituraToF >= INTERVALO_TOF_MS) {
         _ultimaLeituraToF = agora;
-        _rawFrenteEsq = _frenteEsqOk ? _vlFrenteEsq.leituraRaw() : SEM_LEITURA_MM;
-        _rawLateralEsq = _lateralEsqOk ? _vlLateralEsq.leituraRaw() : SEM_LEITURA_MM;
-        _rawFrenteDir = _frenteDirOk ? _vlFrenteDir.leituraRaw() : SEM_LEITURA_MM;
-        _rawLateralDir = _lateralDirOk ? _vlLateralDir.leituraRaw() : SEM_LEITURA_MM;
+        _rawFrenteEsq = _frenteEsqOk ? _vlFrenteEsq.readRaw() : SEM_LEITURA_MM;
+        _rawLateralEsq = _lateralEsqOk ? _vlLateralEsq.readRaw() : SEM_LEITURA_MM;
+        _rawFrenteDir = _frenteDirOk ? _vlFrenteDir.readRaw() : SEM_LEITURA_MM;
+        _rawLateralDir = _lateralDirOk ? _vlLateralDir.readRaw() : SEM_LEITURA_MM;
     }
 
     // 3. LDR faz o papel do JS40F frontal do Arruela: abaixo do limiar, algo
@@ -106,17 +106,17 @@ void CaiporaAuto::_buscaRapida(Drive &motores, uint16_t rawFrenteEsq, uint16_t r
 
     if(rawFrenteEsq <= 500) {
         motores.setSpeed(-55, 55);
-        _ultimoLado = Direction::left;
+        _ultimoLado = Direction::Left;
         return;
     }
 
     if(rawFrenteDir <= 500) {
         motores.setSpeed(55, -55);
-        _ultimoLado = Direction::right;
+        _ultimoLado = Direction::Right;
         return;
     }
 
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(50, -50);
     }
     else {
@@ -141,17 +141,17 @@ void CaiporaAuto::_buscaLenta(Drive &motores, uint16_t rawFrenteEsq, uint16_t ra
 
     if(rawFrenteEsq <= 500) {
         motores.setSpeed(-55, 55);
-        _ultimoLado = Direction::left;
+        _ultimoLado = Direction::Left;
         return;
     }
 
     if(rawFrenteDir <= 500) {
         motores.setSpeed(55, -55);
-        _ultimoLado = Direction::right;
+        _ultimoLado = Direction::Right;
         return;
     }
 
-    if(_ultimoLado == Direction::right) {
+    if(_ultimoLado == Direction::Right) {
         motores.setSpeed(50, -50);
     }
     else {
@@ -167,10 +167,10 @@ String CaiporaAuto::getSensorStatusJSON() {
     // "entrando e saindo") ia bater o mesmo timeout de 500ms num sensor morto.
     String json = "{";
     json += "\"LDR\": " + String(_ldr.readRaw()) + ", ";
-    json += "\"VL Frente Esq (mm)\": " + String(_frenteEsqOk ? (int)_vlFrenteEsq.leituraRaw() : -1) + ", ";
-    json += "\"VL Lat Esq (mm)\": " + String(_lateralEsqOk ? (int)_vlLateralEsq.leituraRaw() : -1) + ", ";
-    json += "\"VL Frente Dir (mm)\": " + String(_frenteDirOk ? (int)_vlFrenteDir.leituraRaw() : -1) + ", ";
-    json += "\"VL Lat Dir (mm)\": " + String(_lateralDirOk ? (int)_vlLateralDir.leituraRaw() : -1);
+    json += "\"VL Frente Esq (mm)\": " + String(_frenteEsqOk ? (int)_vlFrenteEsq.readRaw() : -1) + ", ";
+    json += "\"VL Lat Esq (mm)\": " + String(_lateralEsqOk ? (int)_vlLateralEsq.readRaw() : -1) + ", ";
+    json += "\"VL Frente Dir (mm)\": " + String(_frenteDirOk ? (int)_vlFrenteDir.readRaw() : -1) + ", ";
+    json += "\"VL Lat Dir (mm)\": " + String(_lateralDirOk ? (int)_vlLateralDir.readRaw() : -1);
     json += "}";
     return json;
 }

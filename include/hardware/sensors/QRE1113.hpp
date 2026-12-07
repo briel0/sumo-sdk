@@ -10,7 +10,7 @@
     para detectar superfície branca (pista) vs escura (robô/sombra).
 
     A direção da comparação (branco = ADC maior ou menor) depende da
-    montagem/fiação de cada robô — não assuma, confirme com leituraRaw()
+    montagem/fiação de cada robô — não assuma, confirme com readRaw()
     no painel /sensors antes de calibrar o threshold.
 */
 class QRE1113 {
@@ -19,7 +19,7 @@ class QRE1113 {
     @brief Constrói o sensor associado a um pino analógico.
     @param pin Pino analógico GPIO conectado à saída do QRE1113.
     @param threshold Valor ADC (0–4095) abaixo do qual a superfície é considerada branca
-                     (ver leituraRaw() pra calibrar por robô).
+                     (ver readRaw() pra calibrar por robô).
     */
     explicit QRE1113(uint8_t pin, uint16_t threshold = 2800);
 
@@ -31,13 +31,13 @@ class QRE1113 {
     /**
     @brief Retorna true se o sensor está sobre a linha branca.
     */
-    bool temLinhaBranca() const;
+    bool hasWhiteLine() const;
 
     /**
     @brief Retorna o valor ADC bruto da última leitura (0–4095).
            Útil para calibração do threshold em campo.
     */
-    uint16_t leituraRaw() const;
+    uint16_t readRaw() const;
 
   private:
     uint8_t _pin;

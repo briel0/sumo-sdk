@@ -13,52 +13,52 @@ class Receiver {
     static void onDisconnected(ControllerPtr ctl);
 
     bool isConnected() const {
-        return controller != nullptr && controller->isConnected();
+        return _controller != nullptr && _controller->isConnected();
     }
 
     int leftTrigger() const {
-        return leftTriggerVal;
+        return _leftTrigger;
     }
     int rightTrigger() const {
-        return rightTriggerVal;
+        return _rightTrigger;
     }
 
     int leftStickX() const {
-        return leftStickXVal;
+        return _leftStickX;
     }
 
     bool dpadUp() const {
-        return dpadUpFlag;
+        return _dpadUp;
     }
     bool dpadDown() const {
-        return dpadDownFlag;
+        return _dpadDown;
     }
 
     bool circle() const {
-        return circleFlag;
+        return _circle;
     }
     bool crossHeld() const {
-        return lastCross;
+        return _lastCross;
     }
     bool square() const {
-        return squareFlag;
+        return _square;
     }
     bool triangle() const {
-        return triangleFlag;
+        return _triangle;
     }
 
     bool l3() const {
-        return l3Flag;
+        return _l3;
     }
     bool r3() const {
-        return r3Flag;
+        return _r3;
     }
 
     bool r1() const {
-        return r1Flag;
+        return _r1;
     }
     bool l1() const {
-        return l1Flag;
+        return _l1;
     }
 
     // Nível, não borda — igual crossHeld(): "está segurando agora", não
@@ -66,46 +66,46 @@ class Receiver {
     // o modificador do combo pra ciclar a polaridade dos motores (ver
     // RCMode::handleMotorPolarity()).
     bool startHeld() const {
-        return startFlag;
+        return _start;
     }
 
   private:
-    ControllerPtr controller = nullptr;
+    ControllerPtr _controller = nullptr;
     static constexpr int STICKER_DEADZONE = 40;
     static constexpr int TRIGGER_DEADZONE = 15;
 
-    int leftTriggerVal = 0;
-    int rightTriggerVal = 0;
-    int leftStickXVal = 0;
+    int _leftTrigger = 0;
+    int _rightTrigger = 0;
+    int _leftStickX = 0;
 
-    bool dpadUpFlag = false;
-    bool dpadDownFlag = false;
-    bool circleFlag = false;
-    bool squareFlag = false;
-    bool triangleFlag = false;
+    bool _dpadUp = false;
+    bool _dpadDown = false;
+    bool _circle = false;
+    bool _square = false;
+    bool _triangle = false;
 
-    uint8_t lastDpad = 0;
-    bool lastCircle = false;
-    bool lastCross = false;
-    bool lastSquare = false;
-    bool lastTriangle = false;
+    uint8_t _lastDpad = 0;
+    bool _lastCircle = false;
+    bool _lastCross = false;
+    bool _lastSquare = false;
+    bool _lastTriangle = false;
 
-    bool l3Flag = false;
-    bool lastL3 = false;
+    bool _l3 = false;
+    bool _lastL3 = false;
 
-    bool r3Flag = false;
-    bool lastR3 = false;
+    bool _r3 = false;
+    bool _lastR3 = false;
 
-    bool r1Flag = false;
-    bool lastR1 = false;
+    bool _r1 = false;
+    bool _lastR1 = false;
 
-    bool l1Flag = false;
-    bool lastL1 = false;
+    bool _l1 = false;
+    bool _lastL1 = false;
 
-    bool startFlag = false;
+    bool _start = false;
 
-    static Receiver *instance;
-    bool isPairingMode = true;
+    static Receiver *_instance;
+    bool _pairingMode = true;
 
     void updateAxes();
     void updateButtons();

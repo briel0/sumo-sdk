@@ -26,7 +26,8 @@ class StatusLed {
     void confirmStep();
 
     /**
-    @brief Sets all addressable LEDs to a solid color. Useful for error indication.
+    @brief Sets all addressable LEDs to a solid color. Only pushes to the strip when
+        a color actually changes, so it is safe to call every loop() iteration.
     @param color CRGB color to apply.
     */
     void setAll(CRGB color);
@@ -37,13 +38,6 @@ class StatusLed {
     @param intervalMs Duration of each on/off phase in milliseconds.
     */
     void blinkDebug(int times, int intervalMs);
-
-    /**
-    @brief Sets all addressable LEDs to a solid color to reflect the current robot state.
-        Safe to call repeatedly in loop(). Idempotent.
-    @param color CRGB color to apply.
-    */
-    void setState(CRGB color);
 
     /**
     @brief Non-blocking wave animation: green base with one LED pulsing orange.

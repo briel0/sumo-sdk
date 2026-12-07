@@ -84,7 +84,7 @@ void loop() {
     }
 
     Serial.printf("   %4d    %4d    %4d   |   %4u    %4u\n", ldrEsq.readRaw(), ldrDir.readRaw(), ldrFrontal.readRaw(),
-                  linhaEsq.leituraRaw(), linhaDir.leituraRaw());
+                  linhaEsq.readRaw(), linhaDir.readRaw());
 
     linhasImpressas++;
 }
