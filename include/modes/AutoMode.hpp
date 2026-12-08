@@ -1,51 +1,45 @@
 #pragma once
+#include "BenchPanel.hpp"
 #include "BleConfigServer.hpp"
 #include "CombatStrategy.hpp"
 #include "Drive.hpp"
 #include "MotionPlayer.hpp"
 #include "RobotTypes.hpp"
+#include "StatusLED.hpp"
 #include "WeaponSystem.hpp"
 
 class AutoMode {
   public:
-    AutoMode() = default;
-    enum class SubState {
-        SELECTING_ESTRATEGIA,
-        DISCONNECTING_WIFI,
-        READY,
-        EXECUTING_ESTRATEGIA,
-        FIGHTING,
-    };
+    AutoMode(Drive &drive, WeaponSystem &weapons, StatusLed &statusLed, CombatStrategy &strategy)
+        : _drive(drive), _weapons(weapons), _statusLed(statusLed), _strategy(strategy),
+          _bench(_configServer, _player, drive, weapons, strategy) {}
 
-    void init(CombatStrategy &estrategia, Drive &motores);
-    void run(Drive &motores, WeaponSystem &armas, bool irStart, bool irReady);
-
-    SubState getSubState() const {
-        return subState;
-    }
-
-    bool readyReceived() const {
-        return _readyReceived;
-    }
+    void init();
+    void run(bool irStart, bool irReady);
 
   private:
-    SubState subState = SubState::SELECTING_ESTRATEGIA;
-    MotionPlayer estrategiaPlayer;
-    BleConfigServer configServer;
-    AutoStrategy autoConfig;
+    enum class State {
+        SelectingStrategy,
+        DisconnectingRadio,
+        Ready,
+        Opening,
+        Fighting,
+    };
 
-    void executingEstrategia(Drive &motores);
+    Drive &_drive;
+    WeaponSystem &_weapons;
+    StatusLed &_statusLed;
+    CombatStrategy &_strategy;
 
-    CombatStrategy *_estrategia = nullptr;
+    State _state = State::SelectingStrategy;
+    MotionPlayer _player;
+    BleConfigServer _configServer;
+    AutoStrategy _config;
+    BenchPanel _bench;
+
+    void showStatus(bool irStart, bool irReady);
+    void runOpening();
 
     bool _readyReceived = false;
-    bool _testingMacro = false;
-    bool _testingMotor = false;
-    bool _testingSensor = false;
-    bool _startMacroTest = false;
-    bool _weaponCommandPending = false;
-    bool _weaponCommandArm = false;
-    MotionSequence _macroToTest;
-    unsigned int _tempoDesligamento = 0;
-    unsigned long _ultimoReadout = 0;
+    unsigned int _shutdownStartMs = 0;
 };

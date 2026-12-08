@@ -1,5 +1,6 @@
 #pragma once
 #include "MotorPolarity.hpp"
+#include "RobotTypes.hpp"
 
 // TO DO: Migrar para MCPWM V2 no futuro
 
@@ -50,6 +51,20 @@ class Drive {
     void setSpeed(int leftSpeed, int rightSpeed);
 
     /**
+    @brief Pivots in place: one wheel forward, the other backward, at the same speed.
+    @param direction Side the robot turns to.
+    @param speed     Percentage of power (0 to 100).
+    */
+    void spin(Direction direction, int speed) {
+        if(direction == Direction::Left) {
+            setSpeed(-speed, speed);
+        }
+        else {
+            setSpeed(speed, -speed);
+        }
+    }
+
+    /**
     @brief Applies active braking to both motors.
     */
     void brake();
@@ -75,7 +90,7 @@ class Drive {
     @param leftPWM Duty cycle percentage for the left motor (-100 to 100).
     @param rightPWM Duty cycle percentage for the right motor (-100 to 100).
     */
-    void _applyPWM(int leftPWM, int rightPWM);
+    void applyPWM(int leftPWM, int rightPWM);
 
     MotorPolarity _polarity;
 };

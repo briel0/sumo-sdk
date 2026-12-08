@@ -6,10 +6,10 @@ void QRE1113::init() const {
     pinMode(_pin, INPUT);
 }
 
-bool QRE1113::temLinhaBranca() const {
+bool QRE1113::hasWhiteLine() const {
     return analogRead(_pin) < _threshold;
 }
 
-uint16_t QRE1113::leituraRaw() const {
+uint16_t QRE1113::readRaw() const {
     return analogRead(_pin);
 }

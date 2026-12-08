@@ -7,7 +7,7 @@ class JS40F {
 
     void init() const;
 
-    bool temAlvo() const;
+    bool hasTarget() const;
 
   private:
     uint8_t _pin;

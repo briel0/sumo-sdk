@@ -14,46 +14,49 @@ class StatusLed;
 
 class RCMode {
   public:
+    RCMode(Drive &drive, WeaponSystem &weapons, StatusLed &statusLed)
+        : _drive(drive), _weapons(weapons), _statusLed(statusLed) {}
+
     /**
     @brief Initializes the RC mode and its subsystems.
     */
     void init();
 
     /**
-    @brief Executes the manual control logic. Dependency injection: The FSM "lends" the motors for RCMode to drive.
-    @param motores Reference to the Drive object to control the motors.
-    @param armas   Reference to the WeaponSystem object to control the weapons.
-    @param led     Reference to the status LED strip — só usada pra piscar
-                    quando o combo de polaridade dispara (ver handleMotorPolarity()).
+    @brief Executes the manual control logic. O LED só pisca quando o combo
+    de polaridade dispara (ver handleMotorPolarity()).
     */
-    void run(Drive &motores, WeaponSystem &armas, StatusLed &led);
+    void run();
 
     /**
     @brief Returns whether the controller is currently connected and recognized.
     */
     bool controllerConnected() const {
-        return receptor.isConnected();
+        return _receiver.isConnected();
     }
 
   private:
-    /**
-    @brief The radio receiver instance. Composition: The radio is a private tool of RCMode.
-    */
-    Receiver receptor;
-    MotionPlayer macroPlayer;
+    Drive &_drive;
+    WeaponSystem &_weapons;
+    StatusLed &_statusLed;
+
+    Receiver _receiver;
+    MotionPlayer _macroPlayer;
 
     /**
     @brief Flag to lock the automatic disarm logic, preventing the weapon from retracting.
     */
     bool _autoDisarmLocked = false;
 
-    void handleWeapons(WeaponSystem &armas, int throttle, int steer);
+    void handleWeapons(int throttle, int steer);
 
-    void handleMacros(Drive &motores, WeaponSystem &armas);
+    void handleMacros();
+
+    void mixBriga(int forward, int reverse, int stick);
 
     // Segurar Start por um tempo cicla a config de polaridade dos motores
     // sem precisar do site — ver .cpp.
-    void handleMotorPolarity(Drive &motores, StatusLed &led);
+    void handleMotorPolarity();
 
     // 0 = Start não está sendo segurado (ou acabou de soltar). Setado no
     // instante em que Start desce, comparado contra millis() pra medir

@@ -5,17 +5,17 @@
 #include <Arduino.h>
 
 void WeaponSystem::init() {
-    for(int i = 0; i < servoCount; i++) {
-        if(servos[i] != nullptr) {
-            servos[i]->init();
+    for(int i = 0; i < _servoCount; i++) {
+        if(_servos[i] != nullptr) {
+            _servos[i]->init();
         }
     }
 }
 
 void WeaponSystem::addServo(Mechanism *servo) {
-    if(servoCount < MAX && servo != nullptr) {
-        servos[servoCount] = servo;
-        servoCount++;
+    if(_servoCount < MAX && servo != nullptr) {
+        _servos[_servoCount] = servo;
+        _servoCount++;
     }
 }
 
@@ -30,54 +30,41 @@ void WeaponSystem::addServo(const ServoConfig &config) {
 }
 
 void WeaponSystem::deploy() {
-    if(isDeployedFlag) {
+    if(_deployed) {
         return;
     }
     deployAll();
-    isDeployedFlag = true;
+    _deployed = true;
 }
 
 void WeaponSystem::retract() {
-    if(!isDeployedFlag) {
+    if(!_deployed) {
         return;
     }
     retractAll();
-    isDeployedFlag = false;
+    _deployed = false;
 }
 
 void WeaponSystem::update() {
-    for(int i = 0; i < servoCount; i++) {
-        if(servos[i] != nullptr) {
-            servos[i]->update();
+    for(int i = 0; i < _servoCount; i++) {
+        if(_servos[i] != nullptr) {
+            _servos[i]->update();
         }
     }
 }
 
 void WeaponSystem::deployAll() {
-    for(int i = 0; i < servoCount; i++) {
-        if(servos[i] != nullptr) {
-            servos[i]->deploy();
+    for(int i = 0; i < _servoCount; i++) {
+        if(_servos[i] != nullptr) {
+            _servos[i]->deploy();
         }
     }
 }
 
 void WeaponSystem::retractAll() {
-    for(int i = 0; i < servoCount; i++) {
-        if(servos[i] != nullptr) {
-            servos[i]->retract();
+    for(int i = 0; i < _servoCount; i++) {
+        if(_servos[i] != nullptr) {
+            _servos[i]->retract();
         }
-    }
-}
-
-void WeaponSystem::setServoAngle(int index, int angle) {
-    if(index >= 0 && index < servoCount && servos[index] != nullptr) {
-        servos[index]->setAngle(angle);
-        // Sem isso, isDeployedFlag ficava do jeito que estava antes desse
-        // comando (geralmente false) — e o auto-deploy do RCMode
-        // (!weaponsArmed && robô se movendo) rodava logo em seguida e
-        // sobrescrevia o ângulo pro _deployAngle padrão no mesmo frame (ou
-        // no próximo). Marcar como "deployed" aqui é o que faz o ângulo
-        // customizado realmente pegar, independente do estado anterior.
-        isDeployedFlag = true;
     }
 }

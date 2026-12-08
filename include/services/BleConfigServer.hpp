@@ -3,25 +3,10 @@
 #include <Arduino.h> // String — RobotTypes.hpp não traz Arduino.h, precisa explícito
 #include <functional>
 
-// Substituto do ConfigServer (HTTP/WiFi) por BLE — mesma interface pública
-// usada pelo AutoMode.cpp, pra trocar um pelo outro sem tocar em AutoMode.
-//
-// Transporte: uma ÚNICA characteristic BLE (mesmo serviço/characteristic de
-// antes: 0000FF10/0000FF11), com um protocolo pequeno por cima — 1 byte de
-// comando no WRITE, resposta correspondente já deixada pronta pro READ
-// seguinte. Ver .cpp pra tabela de comandos.
-//
-// Stack: lib BLE nativa da Espressif (Bluedroid, BLEDevice.h/BLEServer.h),
-// não mais BTstack via Bluepad32. Motivo da troca: com o GATT rodando em
-// cima do MESMO BTstack que o Bluepad32 usa pra escanear gamepads, o
-// advertising nunca saía no ar de verdade — todos os comandos HCI
-// (LE Set Advertising Parameters/Data/Enable) voltavam status 0x00 (OK), mas
-// o robô não aparecia em NENHUM scanner (nRF Connect incluído), nem forçando
-// reenviar o enable a cada 1s. Suspeita: coexistência de rádio com o
-// scan contínuo do Bluepad32 por controles. Pra resolver de vez, RC e AUTO
-// viraram firmwares separados (ver tools/RCFirmware/) e o AUTO não linka
-// mais Bluepad32/BTstack — esse arquivo usa o stack BLE "normal" do ESP32,
-// sem ninguém mais disputando o rádio.
+// Servidor de configuração do site por BLE (Bluedroid): uma characteristic,
+// 1 byte de comando por WRITE, resposta pronta pro READ seguinte. A tabela
+// de comandos está no .cpp; o porquê do Bluedroid e das duas tasks, em
+// docs/decisoes.md.
 class BleConfigServer {
   public:
     BleConfigServer() = default;
@@ -56,11 +41,8 @@ class BleConfigServer {
         _weaponCallback = cb;
     }
 
-    // Avança pra próxima config de polaridade dos motores e devolve o índice
-    // novo (0-7). Diferente dos outros: chamado direto na task do Bluedroid
-    // (não via flag-pendente consumida no run()) porque só mexe em NVS/RAM
-    // via Drive::cyclePolarity() — nunca em GPIO/PWM — e o app precisa do
-    // número na hora, na resposta do próprio WRITE, pra mostrar na UI.
+    // Avança pra próxima config de polaridade e devolve o índice novo (0-7).
+    // Roda direto na task do Bluedroid, sem flag (ver docs/decisoes.md).
     void setMotorPolarityCallback(std::function<uint8_t()> cb) {
         _motorPolarityCallback = cb;
     }

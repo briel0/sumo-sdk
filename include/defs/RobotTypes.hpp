@@ -34,19 +34,35 @@ struct MotionSequence {
     int numSteps;
 };
 
+// Lado da abertura escolhido no site.
+enum class Lado {
+    Nenhum,
+    Esquerda,
+    Direita
+};
+
+// Distância até o adversário escolhida no site: só escala passos marcados.
+enum class Distancia {
+    Perto,
+    Medio,
+    Longe
+};
+
+// O pacote tático que o piloto manda pelo site. Quem converte os bytes do BLE
+// pra cá é o BleConfigServer.
 struct AutoStrategy {
-    int macro = 0;        // Índice na TABELA_DE_ESTRATEGIAS[] do AutoMode.cpp
-    char direction = 'X'; // 'E' = esquerda, 'D' = direita, 'X' = sem preferência
-    int search = 1;       // 1 = busca padrão, 2 = busca lenta
-    int weapon = 0;       // 0 = não armar, 1 = armar no começo da luta
-    char distance = 'M';  // 'P' = perto, 'M' = médio, 'L' = longe (só escala passos marcados)
-    unsigned int startDelayMs = 0; // Espera parado (ms) entre a largada e a estratégia inicial
-    bool isNew = false;   // Sinaliza que chegou novos dados do celular
+    int macro = 0;            // Índice em TABELA_MACROS_ESQ/DIR
+    Lado lado = Lado::Nenhum; // Nenhum toca a tabela da esquerda
+    int busca = 1;            // Id da busca; cada estratégia define os seus
+    bool armar = false;       // Abre a arma na largada
+    Distancia distancia = Distancia::Medio;
+    unsigned int atrasoInicialMs = 0; // Espera parado entre a largada e a macro de abertura
+    bool isNew = false;               // Chegou pacote novo do celular
 };
 
 enum class Direction {
-    left,
-    right
+    Left,
+    Right
 };
 
 // Isso serve pra deixar mais fácil na hora de escrever as macros no profile

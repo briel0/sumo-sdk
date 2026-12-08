@@ -47,8 +47,6 @@ SpaceBeforeParensOptions:
   AfterFunctionDeclarationName: false
   AfterFunctionDefinitionName: false
 
-# Garante que os argumentos fiquem com um espaço após a vírgula: "int a, int b"
-SpaceBeforeComma: false
 SpaceAfterCStyleCast: false
 
 # --- Blocos e Linhas em Branco ---

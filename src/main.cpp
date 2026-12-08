@@ -7,39 +7,32 @@
 #include <Arduino.h>
 #include <Wire.h>
 
-// Firmware AUTO — desacoplado do RC (ver tools/RCFirmware/main.cpp) pra
-// tirar o Bluepad32/BTstack do binário: eram duas stacks Bluetooth
-// disputando o mesmo controller quando RC e AUTO viviam no mesmo main.cpp
-// (suspeita levantada ao investigar o BLE do BleConfigServer que nunca
-// aparecia em nenhum scanner, nem com todos os comandos HCI retornando OK).
-// Trade-off aceito: perde a troca RC<->AUTO por IR em runtime, agora e'
-// reflash pra trocar de modo.
+// Firmware AUTO. O RC é outro firmware (src/tools/RCFirmware/main.cpp);
+// o porquê está em docs/decisoes.md.
 
-Drive motores(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
-WeaponSystem sistemaDeArmas;
+Drive drive(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
+WeaponSystem weapons;
 IRReader ir;
 StatusLed statusLed;
-AutoMode modoAuto;
-
-ActiveAuto taticaAtual;
+ActiveAuto strategy(drive, weapons);
+AutoMode autoMode(drive, weapons, statusLed, strategy);
 
 void setup() {
-#if defined(ROBOT_SMOKER) || defined(ROBOT_ARRUELA) || defined(ROBOT_MAROLA)
-    // Liga o transistor dos JS40F (no Marola, dos sensores da placa) antes de
-    // qualquer outra coisa: quanto mais cedo ele sobe, mais tempo de
-    // estabilização o sensor tem até o combate — e o teste de sensores do
-    // painel já lê eles alimentados antes da luta. Os TSSP4038 do Smoker não
-    // passam por esse transistor.
-    pinMode(Config::PIN_JS_POWER, OUTPUT);
-    digitalWrite(Config::PIN_JS_POWER, HIGH);
-#endif
+    // Liga o transistor dos sensores antes de qualquer outra coisa: quanto
+    // mais cedo ele sobe, mais tempo de estabilização o sensor tem até o
+    // combate — e o teste de sensores do painel já lê eles alimentados antes
+    // da luta. -1 no perfil = placa sem esse transistor (Caipora).
+    if(Config::PIN_SENSOR_POWER >= 0) {
+        pinMode(Config::PIN_SENSOR_POWER, OUTPUT);
+        digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
+    }
 
     Serial.begin(115200);
     Wire.begin(); // Inicializa I2C
     Serial.println("[MAIN] Inicializando subsistemas do Sumô (firmware AUTO).");
 
-    motores.initPolarity();
-    Serial.printf("[MAIN] Polaridade dos motores: config #%u\n", motores.currentPolarity());
+    drive.initPolarity();
+    Serial.printf("[MAIN] Polaridade dos motores: config #%u\n", drive.currentPolarity());
     statusLed.init(LED_BUILTIN, Config::PIN_STATUS_LED, Config::STATUS_LED_COUNT);
     delay(500);
 
@@ -47,12 +40,12 @@ void setup() {
     statusLed.confirmStep();
 
     for(int i = 0; i < Config::NUM_SERVOS; i++) {
-        sistemaDeArmas.addServo(Config::SERVOS[i]);
+        weapons.addServo(Config::SERVOS[i]);
     }
-    sistemaDeArmas.init();
+    weapons.init();
     statusLed.confirmStep();
 
-    modoAuto.init(taticaAtual, motores);
+    autoMode.init();
     Serial.println("[MAIN] Modo AUTO engatilhado.");
 
     statusLed.confirmStep();
@@ -63,35 +56,15 @@ void setup() {
 void loop() {
     ir.update();
 
-    // Feedback visual do stop (o '1' e o '2' piscam mais abaixo)
     if(ir.stop()) {
         statusLed.blinkDebug(5, 20);
-    }
-
-    if(ir.stop()) {
-        motores.setSpeed(0, 0);
+        drive.setSpeed(0, 0);
         Serial.println("[MAIN] COMANDO DE PARAGEM (3). Reiniciando o sistema...");
         delay(50);
         ESP.restart();
     }
 
-    if(modoAuto.getSubState() == AutoMode::SubState::SELECTING_ESTRATEGIA ||
-       modoAuto.getSubState() == AutoMode::SubState::DISCONNECTING_WIFI) {
-        statusLed.strategyWave();
-    }
-    if(modoAuto.getSubState() == AutoMode::SubState::READY) {
-        if(ir.ready()) {
-            statusLed.blinkDebug(1, 20);
-            statusLed.setAll(CRGB::Red);
-        }
-        if(!modoAuto.readyReceived()) {
-            statusLed.setState(CRGB::Orange);
-        }
-        if(ir.start()) {
-            statusLed.setState(CRGB::Black);
-        }
-    }
-    modoAuto.run(motores, sistemaDeArmas, ir.start(), ir.ready());
+    autoMode.run(ir.start(), ir.ready());
 
     yield();
 }

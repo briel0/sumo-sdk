@@ -8,11 +8,11 @@ void TSSP4038::init() const {
     pinMode(_pin, INPUT);
 }
 
-bool TSSP4038::temSinal() const {
+bool TSSP4038::hasSignal() const {
     // Abstração da lógica Active LOW: se a leitura for 0 (LOW), tem portadora.
     return digitalRead(_pin) == LOW;
 }
 
-bool TSSP4038::leituraRaw() const {
+bool TSSP4038::readRaw() const {
     return digitalRead(_pin);
 }

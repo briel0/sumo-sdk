@@ -6,93 +6,70 @@
 #include <Arduino.h>
 
 void RCMode::init() {
-    receptor.init();
+    _receiver.init();
 }
 
-void RCMode::handleWeapons(WeaponSystem &armas, int throttle, int steer) {
-    if(receptor.circle()) {
+void RCMode::handleWeapons(int throttle, int steer) {
+    if(_receiver.circle()) {
         _autoDisarmLocked = !_autoDisarmLocked;
         Serial.printf("[SUMÔ] Auto-desarme: %s\n", _autoDisarmLocked ? "TRAVADO" : "ATIVO");
     }
 
     bool playerIsMoving = throttle != 0 || steer != 0;
-    bool weaponsArmed = armas.isDeployed();
-    bool macroRunning = macroPlayer.isPlaying();
+    bool weaponsArmed = _weapons.isDeployed();
+    bool macroRunning = _macroPlayer.isPlaying();
     bool autoDisarmFree = !_autoDisarmLocked;
 
-    if(receptor.dpadUp() && !weaponsArmed) {
-        armas.deploy();
+    if(_receiver.dpadUp() && !weaponsArmed) {
+        _weapons.deploy();
     }
 
-    if(receptor.dpadDown() && weaponsArmed) {
-        armas.retract();
+    if(_receiver.dpadDown() && weaponsArmed) {
+        _weapons.retract();
     }
 
-#ifndef ROBOT_CAIPORA_RC
-    // Só o Caipora RC tem esse override — os outros robôs não têm esse uso
-    // pro servo 0 no controle manual.
-#else
-    if(receptor.r3()) {
-        armas.setServoAngle(0, 0);
-        // O setServoAngle() marca como armado; aqui o 0 é arma recolhida.
-        armas.markRetracted();
+    if(_receiver.r3()) {
+        _weapons.retract();
         weaponsArmed = false;
-        Serial.println("[SUMÔ] R3: joga a arma pro 0 (desarmada)");
+        Serial.println("[SUMÔ] R3: recolhe a arma");
     }
-#endif
 
     if(autoDisarmFree) {
         if(!weaponsArmed && (playerIsMoving || macroRunning)) {
-            armas.deploy();
+            _weapons.deploy();
         }
     }
 }
 
-void RCMode::handleMacros(Drive &motores, WeaponSystem &armas) {
+void RCMode::handleMacros() {
     auto triggerMacro = [&](const MotionSequence &seq) {
         if(!_autoDisarmLocked) {
-            armas.deploy();
+            _weapons.deploy();
         }
-        macroPlayer.play(seq);
+        _macroPlayer.play(seq);
     };
 
     // CONFIGURE AS MACROS AQUI!!!
     int numMacros = sizeof(Config::TABELA_MACROS_ESQ) / sizeof(Config::TABELA_MACROS_ESQ[0]);
 
-    if(receptor.square()) {
+    if(_receiver.square()) {
         if(numMacros > 1)
             triggerMacro(*Config::TABELA_MACROS_ESQ[1]);
     }
 
-    else if(receptor.triangle()) {
+    else if(_receiver.triangle()) {
         if(numMacros > 1)
             triggerMacro(*Config::TABELA_MACROS_DIR[1]);
     }
 
-
-#if defined(ROBOT_MAROLA) || defined(ROBOT_ARRUELA)
-    // MACRO_CURVINHA_DIREITA/ESQUERDA só existem nesses dois profiles (ver
-    // include/profiles/) — sem esse guard, o RC do Caipora/Smoker não compila.
-    else if(receptor.r1()) {
-        triggerMacro(Config::MACRO_CURVINHA_DIREITA);
-    }
-    else if(receptor.l1()) {
-        triggerMacro(Config::MACRO_CURVINHA_ESQUERDA);
-    }
-#endif
-
-    if(macroPlayer.isPlaying()) {
-        macroPlayer.update(motores);
+    if(_macroPlayer.isPlaying()) {
+        _macroPlayer.update(_drive);
     }
 }
 
-// Segurar Start por HOLD_MS cicla a polaridade dos motores (ver
-// MotorPolarity.hpp) sem precisar do site. Start não é usado em mais nada em
-// RCMode — mas um toque rápido (encostar sem querer) não é suficiente,
-// precisa segurar de propósito. Ciclar só avança (0..7, dá a volta) — não
-// faz sentido "voltar", o operador vai testando os motores até achar a
-// config certa.
-void RCMode::handleMotorPolarity(Drive &motores, StatusLed &led) {
+// Segurar Start por HOLD_MS avança a polaridade dos motores (0..7, dá a
+// volta). Um toque sem querer não basta: precisa segurar de propósito.
+void RCMode::handleMotorPolarity() {
     static constexpr unsigned long HOLD_MS = 700;
     // Purple: cor que StatusLed ainda não usa pra mais nada (Red/Orange/
     // Green já têm significado — boot, pareamento, conectado), e mais fácil
@@ -101,7 +78,7 @@ void RCMode::handleMotorPolarity(Drive &motores, StatusLed &led) {
     // gesto deliberado de bancada, não o hot path de pilotagem.
     static constexpr int FLASH_MS = 250;
 
-    if(!receptor.startHeld()) {
+    if(!_receiver.startHeld()) {
         _polarityHoldStart = 0;
         _polarityArmed = true;
         return;
@@ -113,43 +90,89 @@ void RCMode::handleMotorPolarity(Drive &motores, StatusLed &led) {
 
     if(_polarityArmed && millis() - _polarityHoldStart >= HOLD_MS) {
         _polarityArmed = false;
-        uint8_t idx = motores.cyclePolarity();
+        uint8_t idx = _drive.cyclePolarity();
         Serial.printf("[RC] Start segurado %lums: polaridade -> config #%u\n", HOLD_MS, idx);
-        led.setAll(CRGB::Purple);
+        _statusLed.setAll(CRGB::Purple);
         delay(FLASH_MS);
     }
 }
 
-void RCMode::run(Drive &motores, WeaponSystem &armas, StatusLed &led) {
-    receptor.update();
-    armas.update();
+void RCMode::run() {
+    _receiver.update();
+    _weapons.update();
 
-    handleMotorPolarity(motores, led);
+    handleMotorPolarity();
 
-    int throttle = receptor.rightTrigger() - receptor.leftTrigger();
+    int throttle = _receiver.rightTrigger() - _receiver.leftTrigger();
 
-    // Acelerador digital: X força 100% pra frente se o gatilho não estiver acionado.
-    if(receptor.crossHeld()) {
+    // Só pra saber se o piloto está andando (auto-desarme); quem move é o mixBriga().
+    if(_receiver.crossHeld()) {
         throttle = 100;
     }
 
-    int steer = receptor.leftStickX();
+    int steer = _receiver.leftStickX();
 
-    handleWeapons(armas, throttle, steer);
+    handleWeapons(throttle, steer);
 
-    handleMacros(motores, armas);
+    handleMacros();
 
-    if(macroPlayer.isPlaying()) {
+    if(_macroPlayer.isPlaying()) {
         return;
     }
 
-    throttle = (throttle * Config::MAX_THROTTLE) / 100;
-    if(throttle == 0) {
-        steer = (steer * Config::PIVOT_COEFFICIENT) / 100;
-    }
-    else {
-        steer = (steer * Config::TURN_COEFFICIENT) / 100;
+    // X é o frentão: no talo, reto, sem passar pelo MAX_THROTTLE.
+    if(_receiver.crossHeld()) {
+        _drive.setSpeed(100, 100);
+        return;
     }
 
-    motores.setSpeed(throttle + steer, throttle - steer);
+    mixBriga(_receiver.rightTrigger(), _receiver.leftTrigger(), steer);
+}
+
+// Mistura igual à do Briga. Sem gatilho, o stick gira parado. Com gatilho, o
+// stick só ATENUA a roda de dentro da curva, sem nunca inverter ela: com
+// throttle ± steer, gatilho parcial e stick forte faziam a roda de dentro dar
+// ré e o robô pivotar em vez de curvar. Se os dois gatilhos estão apertados,
+// vale o da frente.
+void RCMode::mixBriga(int forward, int reverse, int stick) {
+    int left = 0;
+    int right = 0;
+
+    if(forward == 0 && reverse == 0) {
+        const int pivot = abs(stick) * Config::RC_PIVOT_LIMIT_PCT / 100;
+        if(stick < 0) {
+            left = -pivot;
+            right = pivot;
+        }
+        else if(stick > 0) {
+            left = pivot;
+            right = -pivot;
+        }
+        _drive.setSpeed(left, right);
+        return;
+    }
+
+    if(forward > 0) {
+        left = forward * Config::MAX_THROTTLE / 100;
+        right = left;
+    }
+    else {
+        const int speed = reverse * Config::MAX_THROTTLE / 100;
+        left = -speed;
+        right = -speed * Config::RC_REVERSE_RIGHT_PCT / 100;
+    }
+
+    // Roda de dentro: pra frente é a do lado do stick; de ré, a do lado oposto.
+    const int innerPct = 100 - abs(stick) * Config::RC_TURN_ATTENUATION_PCT / 100;
+    const bool innerIsLeft = (stick < 0) == (forward > 0);
+    if(stick != 0) {
+        if(innerIsLeft) {
+            left = left * innerPct / 100;
+        }
+        else {
+            right = right * innerPct / 100;
+        }
+    }
+
+    _drive.setSpeed(left, right);
 }

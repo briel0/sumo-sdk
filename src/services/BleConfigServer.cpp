@@ -13,6 +13,28 @@ namespace {
     constexpr char SERVICE_UUID[] = "0000ff10-0000-1000-8000-00805f9b34fb";
     constexpr char CHARACTERISTIC_UUID[] = "0000ff11-0000-1000-8000-00805f9b34fb";
 
+    // O site manda o lado e a distância como letras. Letra desconhecida cai
+    // no neutro: sem lado (toca a tabela da esquerda) e distância média.
+    Lado parseLado(char c) {
+        if(c == 'E') {
+            return Lado::Esquerda;
+        }
+        if(c == 'D') {
+            return Lado::Direita;
+        }
+        return Lado::Nenhum;
+    }
+
+    Distancia parseDistancia(char c) {
+        if(c == 'P') {
+            return Distancia::Perto;
+        }
+        if(c == 'L') {
+            return Distancia::Longe;
+        }
+        return Distancia::Medio;
+    }
+
     // Comandos do protocolo — ver a tabela completa na conversa de design
     // (WRITE = 1 byte de comando + payload; READ = resposta do último comando).
     enum BleCommand : uint8_t {
@@ -36,28 +58,17 @@ namespace {
         ACK_ERROR = 0x01,
     };
 
-    // Cópia estável do JSON de sensores no instante do comando. Necessária
-    // porque _testReadoutJson é uma String mutável, escrita pelo AutoMode::run()
-    // enquanto setValue() copia o buffer pro característic — sem essa cópia,
-    // um _testReadoutJson sendo reatribuído no meio do strncpy correria risco de
-    // leitura inconsistente.
+    // Cópia do JSON de sensores feita dentro da seção crítica abaixo.
     char s_sensorSnapshot[512];
 
-    // _testReadoutJson é escrita no loop() principal (AutoMode::run(), a cada
-    // ~150ms logo após ler os sensores) e lida aqui em handleWrite() — que
-    // roda na task própria do Bluedroid, NÃO na task do loop(). String não é
-    // thread-safe: sem essa seção crítica, um GET_SENSORS podia pegar o
-    // .c_str() no meio de uma reatribuição e devolver JSON corrompido pro
-    // app (só acontecia com o teste de sensor ativo, que é quando essa
-    // reatribuição vira frequente — combinava exatamente com o sintoma
-    // relatado: erro intermitente só "quando lê junto com o VL").
+    // _testReadoutJson é escrita no loop() e lida na task do Bluedroid:
+    // String não é thread-safe (ver docs/decisoes.md).
     portMUX_TYPE s_readoutMux = portMUX_INITIALIZER_UNLOCKED;
 
 } // namespace
 
-// A lib BLE nativa entrega o WRITE via uma classe de callback própria (não
-// um ponteiro de função C solto como o BTstack) — guarda um ponteiro pra a
-// instância dona e repassa pro método público handleWrite().
+// A lib BLE entrega o WRITE por uma classe de callback: repassa pro
+// handleWrite() da instância dona.
 class BleConfigServerCallbacks : public BLECharacteristicCallbacks {
   public:
     explicit BleConfigServerCallbacks(BleConfigServer *owner) : _owner(owner) {}
@@ -124,13 +135,13 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
                 break;
             }
             _currentAutoStrategy.macro = buffer[1];
-            _currentAutoStrategy.direction = (char)buffer[2];
-            _currentAutoStrategy.search = buffer[3];
-            _currentAutoStrategy.weapon = buffer[4];
+            _currentAutoStrategy.lado = parseLado((char)buffer[2]);
+            _currentAutoStrategy.busca = buffer[3];
+            _currentAutoStrategy.armar = buffer[4] != 0;
             // Byte opcional: app antigo manda só 5 e cai no médio.
-            _currentAutoStrategy.distance = bufferSize >= 6 ? (char)buffer[5] : 'M';
+            _currentAutoStrategy.distancia = bufferSize >= 6 ? parseDistancia((char)buffer[5]) : Distancia::Medio;
             // Idem: u16 little-endian, em ms. Quem não manda larga sem espera.
-            _currentAutoStrategy.startDelayMs = bufferSize >= 8 ? (unsigned int)(buffer[6] | (buffer[7] << 8)) : 0;
+            _currentAutoStrategy.atrasoInicialMs = bufferSize >= 8 ? (unsigned int)(buffer[6] | (buffer[7] << 8)) : 0;
             _currentAutoStrategy.isNew = true;
             break;
 

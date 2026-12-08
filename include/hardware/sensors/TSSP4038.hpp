@@ -13,7 +13,7 @@
     chegando, vai para GND (0V); sem sinal, o pull-up interno mantém em VCC.
 
     A leitura é instantânea, sem filtro nem retenção: se o emissor do adversário
-    trabalhar em rajadas, temSinal() pisca junto.
+    trabalhar em rajadas, hasSignal() pisca junto.
 */
 class TSSP4038 {
   public:
@@ -32,13 +32,13 @@ class TSSP4038 {
     @brief Retorna true se há IR modulado a 38kHz chegando neste instante.
            Resolve automaticamente a inversão de lógica (Active LOW).
     */
-    bool temSinal() const;
+    bool hasSignal() const;
 
     /**
     @brief Retorna o estado lógico cru (0 ou 1) da porta digital.
            Útil para telemetria de bancada ou debug no Serial Monitor.
     */
-    bool leituraRaw() const;
+    bool readRaw() const;
 
   private:
     uint8_t _pin;

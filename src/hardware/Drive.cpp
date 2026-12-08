@@ -67,7 +67,7 @@ void Drive::setSpeed(int leftSpeed, int rightSpeed) {
         release();
     }
 
-    _applyPWM(leftSpeed, rightSpeed);
+    applyPWM(leftSpeed, rightSpeed);
     _lastLeftSpeed = leftSpeed;
     _lastRightSpeed = rightSpeed;
 }
@@ -86,7 +86,7 @@ void Drive::release() {
     mcpwm_set_duty(MCPWM_UNIT_0, MCPWM_TIMER_1, MCPWM_OPR_B, 0);
 }
 
-void Drive::_applyPWM(const int leftPWM, const int rightPWM) {
+void Drive::applyPWM(const int leftPWM, const int rightPWM) {
     if(leftPWM >= 0) {
         mcpwm_set_duty(MCPWM_UNIT_0, MCPWM_TIMER_0, MCPWM_OPR_B, 0);
         mcpwm_set_duty(MCPWM_UNIT_0, MCPWM_TIMER_0, MCPWM_OPR_A, float(leftPWM));
