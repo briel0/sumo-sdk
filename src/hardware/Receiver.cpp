@@ -93,21 +93,9 @@ void Receiver::updateButtons() {
     _triangle = currentTriangle && !_lastTriangle;
     _lastTriangle = currentTriangle;
 
-    bool currentL3 = currentBtns & BUTTON_THUMB_L;
-    _l3 = currentL3 && !_lastL3;
-    _lastL3 = currentL3;
-
     bool currentR3 = currentBtns & BUTTON_THUMB_R;
     _r3 = currentR3 && !_lastR3;
     _lastR3 = currentR3;
-
-    bool currentR1 = currentBtns & BUTTON_SHOULDER_R;
-    _r1 = currentR1 && !_lastR1;
-    _lastR1 = currentR1;
-
-    bool currentL1 = currentBtns & BUTTON_SHOULDER_L;
-    _l1 = currentL1 && !_lastL1;
-    _lastL1 = currentL1;
 
     // miscStart() lê MISC_BUTTON_START (Start/Options/+), um bitmask
     // separado de buttons() — não dá pra pegar via currentBtns acima.
@@ -131,17 +119,8 @@ void Receiver::applyFailsafe() {
     _square = false;
     _triangle = false;
 
-    _lastL3 = false;
-    _l3 = false;
-
     _lastR3 = false;
     _r3 = false;
-
-    _lastR1 = false;
-    _r1 = false;
-
-    _lastL1 = false;
-    _l1 = false;
 
     _start = false;
 }

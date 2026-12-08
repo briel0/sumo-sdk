@@ -62,18 +62,6 @@ void RCMode::handleMacros() {
             triggerMacro(*Config::TABELA_MACROS_DIR[1]);
     }
 
-
-#if defined(ROBOT_MAROLA) || defined(ROBOT_ARRUELA)
-    // MACRO_CURVINHA_DIREITA/ESQUERDA só existem nesses dois profiles (ver
-    // src/robots/) — sem esse guard, o RC do Caipora/Smoker não compila.
-    else if(_receiver.r1()) {
-        triggerMacro(Config::MACRO_CURVINHA_DIREITA);
-    }
-    else if(_receiver.l1()) {
-        triggerMacro(Config::MACRO_CURVINHA_ESQUERDA);
-    }
-#endif
-
     if(_macroPlayer.isPlaying()) {
         _macroPlayer.update(_drive);
     }

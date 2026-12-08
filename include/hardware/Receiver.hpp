@@ -47,18 +47,8 @@ class Receiver {
         return _triangle;
     }
 
-    bool l3() const {
-        return _l3;
-    }
     bool r3() const {
         return _r3;
-    }
-
-    bool r1() const {
-        return _r1;
-    }
-    bool l1() const {
-        return _l1;
     }
 
     // Nível, não borda — igual crossHeld(): "está segurando agora", não
@@ -90,17 +80,8 @@ class Receiver {
     bool _lastSquare = false;
     bool _lastTriangle = false;
 
-    bool _l3 = false;
-    bool _lastL3 = false;
-
     bool _r3 = false;
     bool _lastR3 = false;
-
-    bool _r1 = false;
-    bool _lastR1 = false;
-
-    bool _l1 = false;
-    bool _lastL1 = false;
 
     bool _start = false;
 

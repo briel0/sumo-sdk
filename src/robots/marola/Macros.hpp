@@ -15,14 +15,6 @@ namespace Config {
     static const MotionSequence MACRO_FRENTAO = MACRO(
         {100, 100, 300, true});
 
-    static const MotionSequence MACRO_CURVINHA_DIREITA = MACRO(
-        {100, -100, 72},
-        {100, 25, 245}, {100, 100, 72});
-
-    static const MotionSequence MACRO_CURVINHA_ESQUERDA = MACRO(
-        {-100, 100, 72},
-        {25, 100, 245}, {100, 100, 72});
-
     static const MotionSequence MACRO_CURVAO_ESQUERDA = MACRO(
         {-100, 100, 70},
         {100, 40, 600}
