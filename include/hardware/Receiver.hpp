@@ -61,8 +61,13 @@ class Receiver {
 
   private:
     ControllerPtr _controller = nullptr;
-    static constexpr int STICKER_DEADZONE = 40;
-    static constexpr int TRIGGER_DEADZONE = 15;
+    // Zonas mortas nas mesmas proporções do Briga (20 de 128 no stick, 20 de
+    // 255 no gatilho). Acima delas a faixa é remapeada a partir de 0, então o
+    // comando cresce suave em vez de pular direto pro valor da zona morta.
+    static constexpr int STICK_DEADZONE = 80;   // de 512
+    static constexpr int TRIGGER_DEADZONE = 80; // de 1023
+
+    static int scaleTrigger(int raw);
 
     int _leftTrigger = 0;
     int _rightTrigger = 0;

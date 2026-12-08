@@ -58,16 +58,24 @@ void Receiver::update() {
     */
 }
 
+int Receiver::scaleTrigger(int raw) {
+    if(raw <= TRIGGER_DEADZONE) {
+        return 0;
+    }
+    return constrain(map(raw, TRIGGER_DEADZONE, 1023, 0, 100), 0, 100);
+}
+
 void Receiver::updateAxes() {
     int rawLT = _controller->brake();
     int rawRT = _controller->throttle();
     int rawLX = _controller->axisX();
 
-    // Mapeamento idêntico à versão mais recente (compatível com os getters do RCMode)
-    _leftTrigger = (rawLT < TRIGGER_DEADZONE) ? 0 : (rawLT * 100) / 1023;
-    _rightTrigger = (rawRT < TRIGGER_DEADZONE) ? 0 : (rawRT * 100) / 1023;
+    _leftTrigger = scaleTrigger(rawLT);
+    _rightTrigger = scaleTrigger(rawRT);
 
-    _leftStickX = (abs(rawLX) < STICKER_DEADZONE) ? 0 : constrain((rawLX * 100) / 511, -100, 100);
+    const int stick =
+        abs(rawLX) <= STICK_DEADZONE ? 0 : constrain(map(abs(rawLX), STICK_DEADZONE, 512, 0, 100), 0, 100);
+    _leftStickX = rawLX < 0 ? -stick : stick;
 }
 
 void Receiver::updateButtons() {

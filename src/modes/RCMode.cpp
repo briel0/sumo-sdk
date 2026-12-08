@@ -105,7 +105,7 @@ void RCMode::run() {
 
     int throttle = _receiver.rightTrigger() - _receiver.leftTrigger();
 
-    // Acelerador digital: X força 100% pra frente se o gatilho não estiver acionado.
+    // Só pra saber se o piloto está andando (auto-desarme); quem move é o mixBriga().
     if(_receiver.crossHeld()) {
         throttle = 100;
     }
@@ -120,13 +120,59 @@ void RCMode::run() {
         return;
     }
 
-    throttle = (throttle * Config::MAX_THROTTLE) / 100;
-    if(throttle == 0) {
-        steer = (steer * Config::PIVOT_COEFFICIENT) / 100;
-    }
-    else {
-        steer = (steer * Config::TURN_COEFFICIENT) / 100;
+    // X é o frentão: no talo, reto, sem passar pelo MAX_THROTTLE.
+    if(_receiver.crossHeld()) {
+        _drive.setSpeed(100, 100);
+        return;
     }
 
-    _drive.setSpeed(throttle + steer, throttle - steer);
+    mixBriga(_receiver.rightTrigger(), _receiver.leftTrigger(), steer);
+}
+
+// Mistura igual à do Briga. Sem gatilho, o stick gira parado. Com gatilho, o
+// stick só ATENUA a roda de dentro da curva, sem nunca inverter ela: com
+// throttle ± steer, gatilho parcial e stick forte faziam a roda de dentro dar
+// ré e o robô pivotar em vez de curvar. Se os dois gatilhos estão apertados,
+// vale o da frente.
+void RCMode::mixBriga(int forward, int reverse, int stick) {
+    int left = 0;
+    int right = 0;
+
+    if(forward == 0 && reverse == 0) {
+        const int pivot = abs(stick) * Config::RC_PIVOT_LIMIT_PCT / 100;
+        if(stick < 0) {
+            left = -pivot;
+            right = pivot;
+        }
+        else if(stick > 0) {
+            left = pivot;
+            right = -pivot;
+        }
+        _drive.setSpeed(left, right);
+        return;
+    }
+
+    if(forward > 0) {
+        left = forward * Config::MAX_THROTTLE / 100;
+        right = left;
+    }
+    else {
+        const int speed = reverse * Config::MAX_THROTTLE / 100;
+        left = -speed;
+        right = -speed * Config::RC_REVERSE_RIGHT_PCT / 100;
+    }
+
+    // Roda de dentro: pra frente é a do lado do stick; de ré, a do lado oposto.
+    const int innerPct = 100 - abs(stick) * Config::RC_TURN_ATTENUATION_PCT / 100;
+    const bool innerIsLeft = (stick < 0) == (forward > 0);
+    if(stick != 0) {
+        if(innerIsLeft) {
+            left = left * innerPct / 100;
+        }
+        else {
+            right = right * innerPct / 100;
+        }
+    }
+
+    _drive.setSpeed(left, right);
 }
