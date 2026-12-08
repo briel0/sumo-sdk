@@ -56,10 +56,10 @@ class CaiporaAuto : public CombatStrategy {
     // Última distância raw (mm) de cada VL. SEM_LEITURA_MM enquanto não leu ou
     // se o sensor falhou no init() — fica acima de qualquer limiar de detecção.
     static constexpr uint16_t SEM_LEITURA_MM = UINT16_MAX;
-    uint16_t _rawFrenteEsq = SEM_LEITURA_MM;
-    uint16_t _rawLateralEsq = SEM_LEITURA_MM;
-    uint16_t _rawFrenteDir = SEM_LEITURA_MM;
-    uint16_t _rawLateralDir = SEM_LEITURA_MM;
+    uint16_t _leituraFrenteEsq = SEM_LEITURA_MM;
+    uint16_t _leituraLateralEsq = SEM_LEITURA_MM;
+    uint16_t _leituraFrenteDir = SEM_LEITURA_MM;
+    uint16_t _leituraLateralDir = SEM_LEITURA_MM;
 
     // Ids de busca que chegam do site (AutoStrategy::busca).
     // As OFENSIVAS sao as mesmas buscas; so muda o que o robo faz sem alvo
@@ -78,12 +78,12 @@ class CaiporaAuto : public CombatStrategy {
 
     // Mesmo esquema do ArruelaAuto: o configure() escolhe a função uma única vez
     // e o engage() só desreferencia o ponteiro.
-    using BuscaFn = void (CaiporaAuto::*)(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
-                                          uint16_t rawLateralDir, int rawLdr);
-    BuscaFn _buscaAtual = &CaiporaAuto::_buscaRapida;
+    using BuscaFn = void (CaiporaAuto::*)(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq,
+                                          uint16_t leituraFrenteDir, uint16_t leituraLateralDir, int leituraLdr);
+    BuscaFn _buscaAtual = &CaiporaAuto::buscaRapida;
 
-    void _buscaRapida(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir, uint16_t rawLateralDir,
-                      int rawLdr);
-    void _buscaLenta(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir, uint16_t rawLateralDir,
-                     int rawLdr);
+    void buscaRapida(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
+                     uint16_t leituraLateralDir, int leituraLdr);
+    void buscaLenta(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
+                    uint16_t leituraLateralDir, int leituraLdr);
 };

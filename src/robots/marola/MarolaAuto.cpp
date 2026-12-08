@@ -5,13 +5,13 @@
 
 MarolaAuto::MarolaAuto(Drive &drive, WeaponSystem &weapons)
     : CombatStrategy(drive, weapons), _ldrEsq(Config::PIN_LDR_ESQ), _ldrDir(Config::PIN_LDR_DIR),
-      _ldrFront(Config::PIN_LDR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
+      _ldrFrente(Config::PIN_LDR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
       _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR) {}
 
 void MarolaAuto::init() {
     _ldrEsq.init();
     _ldrDir.init();
-    _ldrFront.init();
+    _ldrFrente.init();
     _linhaEsq.init();
     _linhaDir.init();
 
@@ -128,7 +128,7 @@ String MarolaAuto::getSensorStatusJSON() {
     json += "\"Linha Dir\": " + String(_linhaDir.readRaw()) + ", ";
     json += "\"LDR Esq\": " + String(_ldrEsq.readRaw()) + ", ";
     json += "\"LDR Dir\": " + String(_ldrDir.readRaw()) + ", ";
-    json += "\"LDR Front\": " + String(_ldrFront.readRaw());
+    json += "\"LDR Front\": " + String(_ldrFrente.readRaw());
     json += "}";
     return json;
 }

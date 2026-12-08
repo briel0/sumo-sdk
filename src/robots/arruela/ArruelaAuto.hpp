@@ -83,20 +83,20 @@ class ArruelaAuto : public CombatStrategy {
     // JS40F frontal. O configure() escolhe a funcao uma unica vez; o engage()
     // so desreferencia o ponteiro, entao nao existe switch de id dentro do loop.
     using BuscaFn = void (ArruelaAuto::*)(bool viuEsq, bool viuDir, bool viuFrente);
-    BuscaFn _buscaAtual = &ArruelaAuto::_buscaPadrao;
+    BuscaFn _buscaAtual = &ArruelaAuto::buscaPadrao;
 
-    void _buscaPadrao(bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaLenta(bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaPinball(bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaPinballAsa(bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaToF(bool viuEsq, bool viuDir, bool viuFrente);
-    void _buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaPadrao(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaLenta(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaPinball(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaPinballAsa(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaToF(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente);
 
     // BUSCA_BALA_TENSA: mesma deteccao da BUSCA_TOF (reaproveita LIMIAR_TOF_MM,
     // INTERVALO_TOF_MS e o cache _ultimaLeituraToF/_toFViuAlvo), mas em vez de
     // atacar reto na confirmacao ela dispara uma MACRO_CURVINHA (Config.hpp)
     // pro ultimo lado conhecido, via _player.
-    void _buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente);
 
-    void _ataque(bool viuEsq, bool viuDir, bool viuFrente);
+    void ataque(bool viuEsq, bool viuDir, bool viuFrente);
 };

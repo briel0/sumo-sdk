@@ -42,35 +42,35 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
     // padrao pelo default — nunca deixa o robo sem busca.
     switch(cfg.busca) {
         case BUSCA_LENTA:
-            _buscaAtual = &ArruelaAuto::_buscaLenta;
+            _buscaAtual = &ArruelaAuto::buscaLenta;
             Serial.println("[ARRUELA] Busca LENTA.");
             break;
         case BUSCA_TOF:
             if(_toFOk) {
-                _buscaAtual = &ArruelaAuto::_buscaToF;
+                _buscaAtual = &ArruelaAuto::buscaToF;
                 Serial.printf("[ARRUELA] Busca POR DISTANCIA (ataca abaixo de %umm).\n", LIMIAR_TOF_MM);
             }
             else {
                 // Sem ToF esse modo nunca atacaria. Melhor lutar com a busca
                 // padrao do que girar a luta inteira sem partir pra cima.
-                _buscaAtual = &ArruelaAuto::_buscaPadrao;
+                _buscaAtual = &ArruelaAuto::buscaPadrao;
                 Serial.println("[ARRUELA] BUSCA POR DISTANCIA pedida sem VL53L0X. Caindo na PADRAO.");
             }
             break;
         case BUSCA_BALA_TENSA:
             if(_toFOk) {
-                _buscaAtual = &ArruelaAuto::_buscaBalaTensa;
+                _buscaAtual = &ArruelaAuto::buscaBalaTensa;
                 Serial.printf("[ARRUELA] Busca BALA TENSA (curvinha abaixo de %umm).\n", LIMIAR_TOF_MM);
             }
             else {
                 // Sem ToF esse modo nunca dispararia a curvinha. Melhor lutar
                 // com a busca padrao do que girar a luta inteira sem reagir.
-                _buscaAtual = &ArruelaAuto::_buscaPadrao;
+                _buscaAtual = &ArruelaAuto::buscaPadrao;
                 Serial.println("[ARRUELA] BALA TENSA pedida sem VL53L0X. Caindo na PADRAO.");
             }
             break;
         case BUSCA_GATO_PRETO:
-            _buscaAtual = &ArruelaAuto::_buscaGatoPreto;
+            _buscaAtual = &ArruelaAuto::buscaGatoPreto;
             if(!_toFOk) {
                 Serial.println("[ARRUELA] GATO PRETO sem VL53L0X: só alinha e cai pra PADRAO depois da janela.");
             }
@@ -78,17 +78,17 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
                           DURACAO_GATO_PRETO_MS, LIMIAR_GATO_PRETO_MM);
             break;
         case BUSCA_PINBALL:
-            _buscaAtual = &ArruelaAuto::_buscaPinball;
+            _buscaAtual = &ArruelaAuto::buscaPinball;
             Serial.println("[ARRUELA] Busca PINBALL.");
             break;
         case BUSCA_PINBALL_ASA:
-            _buscaAtual = &ArruelaAuto::_buscaPinballAsa;
+            _buscaAtual = &ArruelaAuto::buscaPinballAsa;
             Serial.printf("[ARRUELA] Busca PINBALL ASA (JS40F so depois de %d batidas na linha).\n",
                           BATIDAS_PINBALL_ASA);
             break;
         case BUSCA_PADRAO:
         default:
-            _buscaAtual = &ArruelaAuto::_buscaPadrao;
+            _buscaAtual = &ArruelaAuto::buscaPadrao;
             Serial.println("[ARRUELA] Busca PADRAO.");
             break;
     }
@@ -148,40 +148,35 @@ void ArruelaAuto::engage() {
     (this->*_buscaAtual)(viuEsq, viuDir, viuFrente);
 }
 
-void ArruelaAuto::_buscaPadrao(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::buscaPadrao(bool viuEsq, bool viuDir, bool viuFrente) {
     if(viuFrente) {
-        _ataque(viuEsq, viuDir, viuFrente);
+        ataque(viuEsq, viuDir, viuFrente);
         return;
     }
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Left, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Right, VEL_BUSCA_GIRO);
         return;
     }
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
-    }
-    else {
-        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
-    }
+    _drive.spin(_ultimoLado, VEL_BUSCA_GIRO);
 }
 
 // Igual a PINBALL do Smoker: em vez de girar parado quando nao ve ninguem,
 // anda reto devagar ate a fuga de borda (la no engage) rebater pra dentro.
-void ArruelaAuto::_buscaPinball(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::buscaPinball(bool viuEsq, bool viuDir, bool viuFrente) {
     if(viuFrente) {
-        _ataque(viuEsq, viuDir, viuFrente);
+        ataque(viuEsq, viuDir, viuFrente);
         return;
     }
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Left, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Right, VEL_BUSCA_GIRO);
         return;
     }
 
@@ -190,37 +185,32 @@ void ArruelaAuto::_buscaPinball(bool viuEsq, bool viuDir, bool viuFrente) {
 
 // PINBALL que comeca cega: ate a terceira batida na linha so anda reto e
 // deixa a fuga de borda rebater. Depois disso e a PINBALL normal.
-void ArruelaAuto::_buscaPinballAsa(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::buscaPinballAsa(bool viuEsq, bool viuDir, bool viuFrente) {
     if(_batidasLinha < BATIDAS_PINBALL_ASA) {
         _drive.setSpeed(VEL_PINBALL, VEL_PINBALL);
         return;
     }
 
-    _buscaPinball(viuEsq, viuDir, viuFrente);
+    buscaPinball(viuEsq, viuDir, viuFrente);
 }
 
-void ArruelaAuto::_buscaLenta(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::buscaLenta(bool viuEsq, bool viuDir, bool viuFrente) {
     if(viuFrente) {
-        _ataque(viuEsq, viuDir, viuFrente);
+        ataque(viuEsq, viuDir, viuFrente);
         return;
     }
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Left, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Right, VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
-    }
-    else {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
-    }
+    _drive.spin(_ultimoLado, VEL_BUSCA_LENTA);
 }
 
-void ArruelaAuto::_buscaToF(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::buscaToF(bool viuEsq, bool viuDir, bool viuFrente) {
 
     (void)viuFrente;
 
@@ -234,7 +224,7 @@ void ArruelaAuto::_buscaToF(bool viuEsq, bool viuDir, bool viuFrente) {
 
     if(_toFViuAlvo) {
         // O ToF olha pra frente, entao alvo no alcance e alvo na cara: vai pra cima.
-        _ataque(viuEsq, viuDir, true);
+        ataque(viuEsq, viuDir, true);
         return;
     }
 
@@ -244,22 +234,17 @@ void ArruelaAuto::_buscaToF(bool viuEsq, bool viuDir, bool viuFrente) {
     // Os laterais seguem orientando o giro: eles trazem o oponente pro arco
     // frontal e o ToF confirma a distancia.
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Left, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Right, VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
-    }
-    else {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
-    }
+    _drive.spin(_ultimoLado, VEL_BUSCA_LENTA);
 }
 
-void ArruelaAuto::_buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente) {
     (void)viuFrente;
 
     // Mesma leitura espacada da BUSCA_TOF — reaproveita o cache
@@ -285,22 +270,17 @@ void ArruelaAuto::_buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente) {
     // Fora do alcance: mesma varredura das outras buscas — laterais orientam
     // o giro, cegueira total gira pro ultimo lado conhecido.
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Left, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Right, VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
-    }
-    else {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
-    }
+    _drive.spin(_ultimoLado, VEL_BUSCA_LENTA);
 }
 
-void ArruelaAuto::_buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente) {
 
     (void)viuFrente;
 
@@ -316,34 +296,29 @@ void ArruelaAuto::_buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente) {
     }
 
     if(_toFViuAlvo) {
-        _buscaAtual = &ArruelaAuto::_buscaPadrao;
-        _buscaPadrao(viuEsq, viuDir, viuFrente);
+        _buscaAtual = &ArruelaAuto::buscaPadrao;
+        buscaPadrao(viuEsq, viuDir, viuFrente);
         return;
     }
 
     if(millis() - _inicioGatoPreto >= DURACAO_GATO_PRETO_MS) {
-        _buscaAtual = &ArruelaAuto::_buscaPadrao;
-        _buscaPadrao(viuEsq, viuDir, viuFrente);
+        _buscaAtual = &ArruelaAuto::buscaPadrao;
+        buscaPadrao(viuEsq, viuDir, viuFrente);
         return;
     }
 
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Left, VEL_BUSCA_LENTA);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
+        _drive.spin(Direction::Right, VEL_BUSCA_LENTA);
         return;
     }
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(VEL_BUSCA_LENTA, -VEL_BUSCA_LENTA);
-    }
-    else {
-        _drive.setSpeed(-VEL_BUSCA_LENTA, VEL_BUSCA_LENTA);
-    }
+    _drive.spin(_ultimoLado, VEL_BUSCA_LENTA);
 }
 
-void ArruelaAuto::_ataque(bool viuEsq, bool viuDir, bool viuFrente) {
+void ArruelaAuto::ataque(bool viuEsq, bool viuDir, bool viuFrente) {
     if(!viuFrente && !viuEsq && !viuDir) {
         _drive.setSpeed(0, 0);
         return;

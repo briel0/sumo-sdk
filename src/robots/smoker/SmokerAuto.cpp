@@ -103,52 +103,47 @@ void SmokerAuto::engage() {
     // Frontal manda: alvo na frente ataca reto, sem girar.
     // TESTE: a PINBALL esta sem ataque — tirar o !_pinball pra religar.
     if(viuFrente && !_pinball) {
-        _ataque();
+        ataque();
         return;
     }
 
     if(_pinball) {
-        _buscaPinball(viuEsq, viuDir);
+        buscaPinball(viuEsq, viuDir);
         return;
     }
 
-    _busca(viuEsq, viuDir);
+    busca(viuEsq, viuDir);
 }
 
-void SmokerAuto::_busca(bool viuEsq, bool viuDir) {
+void SmokerAuto::busca(bool viuEsq, bool viuDir) {
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Left, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Right, VEL_BUSCA_GIRO);
         return;
     }
 
 
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(45, -45);
-    }
-    else {
-        _drive.setSpeed(-45, 45);
-    }
+    _drive.spin(_ultimoLado, 45);
 }
 
-// Copia da _busca() — ponto de partida da PINBALL, ainda sem comportamento proprio.
-void SmokerAuto::_buscaPinball(bool viuEsq, bool viuDir) {
+// Copia da busca() — ponto de partida da PINBALL, ainda sem comportamento proprio.
+void SmokerAuto::buscaPinball(bool viuEsq, bool viuDir) {
     if(viuEsq) {
-        _drive.setSpeed(-VEL_BUSCA_GIRO, VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Left, VEL_BUSCA_GIRO);
         return;
     }
     if(viuDir) {
-        _drive.setSpeed(VEL_BUSCA_GIRO, -VEL_BUSCA_GIRO);
+        _drive.spin(Direction::Right, VEL_BUSCA_GIRO);
         return;
     }
 
     _drive.setSpeed(37, 37);
 }
 
-void SmokerAuto::_ataque() {
+void SmokerAuto::ataque() {
     _drive.setSpeed(VEL_ATAQUE_MAX, VEL_ATAQUE_MAX);
 }
 

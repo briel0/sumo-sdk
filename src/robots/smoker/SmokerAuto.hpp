@@ -61,7 +61,7 @@ class SmokerAuto : public CombatStrategy {
     static constexpr int VEL_BUSCA_GIRO = 80;
     static constexpr int VEL_ATAQUE_MAX = 100;
 
-    void _busca(bool viuEsq, bool viuDir);
-    void _buscaPinball(bool viuEsq, bool viuDir);
-    void _ataque();
+    void busca(bool viuEsq, bool viuDir);
+    void buscaPinball(bool viuEsq, bool viuDir);
+    void ataque();
 };

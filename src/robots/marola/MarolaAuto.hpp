@@ -16,7 +16,7 @@ class MarolaAuto : public CombatStrategy {
   private:
     LDR _ldrEsq;
     LDR _ldrDir;
-    LDR _ldrFront;
+    LDR _ldrFrente;
     QRE1113 _linhaEsq;
     QRE1113 _linhaDir;
 

@@ -47,22 +47,22 @@ void CaiporaAuto::configure(const AutoStrategy &cfg) {
 
     switch(cfg.busca) {
         case BUSCA_LENTA_OFENSIVA:
-            _buscaAtual = &CaiporaAuto::_buscaLenta;
+            _buscaAtual = &CaiporaAuto::buscaLenta;
             _velSemAlvo = VEL_OFENSIVA;
             Serial.println("[CAIPORA] Busca LENTA OFENSIVA.");
             break;
         case BUSCA_RAPIDA_OFENSIVA:
-            _buscaAtual = &CaiporaAuto::_buscaRapida;
+            _buscaAtual = &CaiporaAuto::buscaRapida;
             _velSemAlvo = VEL_OFENSIVA;
             Serial.println("[CAIPORA] Busca RAPIDA OFENSIVA.");
             break;
         case BUSCA_LENTA:
-            _buscaAtual = &CaiporaAuto::_buscaLenta;
+            _buscaAtual = &CaiporaAuto::buscaLenta;
             Serial.println("[CAIPORA] Busca LENTA DEFENSIVA.");
             break;
         case BUSCA_RAPIDA:
         default:
-            _buscaAtual = &CaiporaAuto::_buscaRapida;
+            _buscaAtual = &CaiporaAuto::buscaRapida;
             Serial.println("[CAIPORA] Busca RAPIDA DEFENSIVA.");
             break;
     }
@@ -79,85 +79,75 @@ void CaiporaAuto::engage() {
     unsigned long agora = millis();
     if(agora - _ultimaLeituraToF >= INTERVALO_TOF_MS) {
         _ultimaLeituraToF = agora;
-        _rawFrenteEsq = _frenteEsqOk ? _vlFrenteEsq.readRaw() : SEM_LEITURA_MM;
-        _rawLateralEsq = _lateralEsqOk ? _vlLateralEsq.readRaw() : SEM_LEITURA_MM;
-        _rawFrenteDir = _frenteDirOk ? _vlFrenteDir.readRaw() : SEM_LEITURA_MM;
-        _rawLateralDir = _lateralDirOk ? _vlLateralDir.readRaw() : SEM_LEITURA_MM;
+        _leituraFrenteEsq = _frenteEsqOk ? _vlFrenteEsq.readRaw() : SEM_LEITURA_MM;
+        _leituraLateralEsq = _lateralEsqOk ? _vlLateralEsq.readRaw() : SEM_LEITURA_MM;
+        _leituraFrenteDir = _frenteDirOk ? _vlFrenteDir.readRaw() : SEM_LEITURA_MM;
+        _leituraLateralDir = _lateralDirOk ? _vlLateralDir.readRaw() : SEM_LEITURA_MM;
     }
 
     // 3. LDR faz o papel do JS40F frontal do Arruela: abaixo do limiar, algo
     // bloqueou a luz de cima — alvo na cara.
-    int rawLdr = _ldr.readRaw();
+    int leituraLdr = _ldr.readRaw();
 
-    (this->*_buscaAtual)(_rawFrenteEsq, _rawLateralEsq, _rawFrenteDir, _rawLateralDir, rawLdr);
+    (this->*_buscaAtual)(_leituraFrenteEsq, _leituraLateralEsq, _leituraFrenteDir, _leituraLateralDir, leituraLdr);
 }
 
-void CaiporaAuto::_buscaRapida(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
-                               uint16_t rawLateralDir, int rawLdr) {
+void CaiporaAuto::buscaRapida(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
+                              uint16_t leituraLateralDir, int leituraLdr) {
 
-    if(rawLdr < LIMIAR_LDR) {
+    if(leituraLdr < LIMIAR_LDR) {
         _drive.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
         return;
     }
 
-    if(rawFrenteEsq <= 500 && rawFrenteDir <= 500) {
+    if(leituraFrenteEsq <= 500 && leituraFrenteDir <= 500) {
         _drive.setSpeed(50, 50);
         return;
     }
 
-    if(rawFrenteEsq <= 500) {
-        _drive.setSpeed(-55, 55);
+    if(leituraFrenteEsq <= 500) {
+        _drive.spin(Direction::Left, 55);
         _ultimoLado = Direction::Left;
         return;
     }
 
-    if(rawFrenteDir <= 500) {
-        _drive.setSpeed(55, -55);
+    if(leituraFrenteDir <= 500) {
+        _drive.spin(Direction::Right, 55);
         _ultimoLado = Direction::Right;
         return;
     }
 
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(50, -50);
-    }
-    else {
-        _drive.setSpeed(-50, 50);
-    }
+    _drive.spin(_ultimoLado, 50);
 
     _drive.setSpeed(_velSemAlvo, _velSemAlvo);
 }
 
-void CaiporaAuto::_buscaLenta(uint16_t rawFrenteEsq, uint16_t rawLateralEsq, uint16_t rawFrenteDir,
-                              uint16_t rawLateralDir, int rawLdr) {
+void CaiporaAuto::buscaLenta(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
+                             uint16_t leituraLateralDir, int leituraLdr) {
 
-    if(rawLdr < LIMIAR_LDR) {
+    if(leituraLdr < LIMIAR_LDR) {
         _drive.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
         return;
     }
 
-    if(rawFrenteEsq <= 500 && rawFrenteDir <= 500) {
+    if(leituraFrenteEsq <= 500 && leituraFrenteDir <= 500) {
         _drive.setSpeed(35, 35);
         return;
     }
 
-    if(rawFrenteEsq <= 500) {
-        _drive.setSpeed(-55, 55);
+    if(leituraFrenteEsq <= 500) {
+        _drive.spin(Direction::Left, 55);
         _ultimoLado = Direction::Left;
         return;
     }
 
-    if(rawFrenteDir <= 500) {
-        _drive.setSpeed(55, -55);
+    if(leituraFrenteDir <= 500) {
+        _drive.spin(Direction::Right, 55);
         _ultimoLado = Direction::Right;
         return;
     }
 
-    if(_ultimoLado == Direction::Right) {
-        _drive.setSpeed(50, -50);
-    }
-    else {
-        _drive.setSpeed(-50, 50);
-    }
+    _drive.spin(_ultimoLado, 50);
 
     _drive.setSpeed(_velSemAlvo, _velSemAlvo);
 }
