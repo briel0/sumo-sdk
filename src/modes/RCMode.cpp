@@ -28,18 +28,11 @@ void RCMode::handleWeapons(int throttle, int steer) {
         _weapons.retract();
     }
 
-#ifndef ROBOT_CAIPORA_RC
-    // Só o Caipora RC tem esse override — os outros robôs não têm esse uso
-    // pro servo 0 no controle manual.
-#else
     if(_receiver.r3()) {
-        _weapons.setServoAngle(0, 0);
-        // O setServoAngle() marca como armado; aqui o 0 é arma recolhida.
-        _weapons.markRetracted();
+        _weapons.retract();
         weaponsArmed = false;
-        Serial.println("[SUMÔ] R3: joga a arma pro 0 (desarmada)");
+        Serial.println("[SUMÔ] R3: recolhe a arma");
     }
-#endif
 
     if(autoDisarmFree) {
         if(!weaponsArmed && (playerIsMoving || macroRunning)) {

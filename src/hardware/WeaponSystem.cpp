@@ -68,12 +68,3 @@ void WeaponSystem::retractAll() {
         }
     }
 }
-
-void WeaponSystem::setServoAngle(int index, int angle) {
-    if(index >= 0 && index < _servoCount && _servos[index] != nullptr) {
-        _servos[index]->setAngle(angle);
-        // Ângulo customizado conta como armado: senão o auto-deploy do
-        // RCMode sobrescreve com o _deployAngle no frame seguinte.
-        _deployed = true;
-    }
-}
