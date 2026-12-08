@@ -6,12 +6,8 @@
 #include "WeaponSystem.hpp"
 #include <Arduino.h>
 
-// Firmware RC — desacoplado do AUTO (ver src/main.cpp) pra tirar o
-// Bluepad32/BTstack do binário do AUTO: eram duas stacks Bluetooth
-// disputando o mesmo controller quando os dois modos viviam no mesmo
-// main.cpp. Comportamento igual ao branch RC que existia lá antes da
-// separação — só perdeu a troca por IR em runtime, agora é reflash pra
-// trocar de modo.
+// Firmware RC. O AUTO é outro firmware (src/main.cpp); o porquê está em
+// docs/decisoes.md.
 
 Drive drive(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
 WeaponSystem weapons;

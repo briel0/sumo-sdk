@@ -86,12 +86,8 @@ void RCMode::handleMacros() {
     }
 }
 
-// Segurar Start por HOLD_MS cicla a polaridade dos motores (ver
-// MotorPolarity.hpp) sem precisar do site. Start não é usado em mais nada em
-// RCMode — mas um toque rápido (encostar sem querer) não é suficiente,
-// precisa segurar de propósito. Ciclar só avança (0..7, dá a volta) — não
-// faz sentido "voltar", o operador vai testando os motores até achar a
-// config certa.
+// Segurar Start por HOLD_MS avança a polaridade dos motores (0..7, dá a
+// volta). Um toque sem querer não basta: precisa segurar de propósito.
 void RCMode::handleMotorPolarity() {
     static constexpr unsigned long HOLD_MS = 700;
     // Purple: cor que StatusLed ainda não usa pra mais nada (Red/Orange/

@@ -153,9 +153,8 @@ void CaiporaAuto::buscaLenta(uint16_t leituraFrenteEsq, uint16_t leituraLateralE
 }
 
 String CaiporaAuto::getSensorStatusJSON() {
-    // -1 pra sensor que falhou no init() — sem isso o painel de bancada (lido
-    // a cada 150ms por AutoMode::run(), ver o comentário lá sobre o portal
-    // "entrando e saindo") ia bater o mesmo timeout de 500ms num sensor morto.
+    // -1 pra sensor que falhou no init(): sem isso o painel de bancada (lido a
+    // cada 150ms pelo BenchPanel) ia bater o timeout de 500ms num sensor morto.
     String json = "{";
     json += "\"LDR\": " + String(_ldr.readRaw()) + ", ";
     json += "\"VL Frente Esq (mm)\": " + String(_frenteEsqOk ? (int)_vlFrenteEsq.readRaw() : -1) + ", ";

@@ -7,13 +7,8 @@
 #include <Arduino.h>
 #include <Wire.h>
 
-// Firmware AUTO — desacoplado do RC (ver tools/RCFirmware/main.cpp) pra
-// tirar o Bluepad32/BTstack do binário: eram duas stacks Bluetooth
-// disputando o mesmo controller quando RC e AUTO viviam no mesmo main.cpp
-// (suspeita levantada ao investigar o BLE do BleConfigServer que nunca
-// aparecia em nenhum scanner, nem com todos os comandos HCI retornando OK).
-// Trade-off aceito: perde a troca RC<->AUTO por IR em runtime, agora e'
-// reflash pra trocar de modo.
+// Firmware AUTO. O RC é outro firmware (src/tools/RCFirmware/main.cpp);
+// o porquê está em docs/decisoes.md.
 
 Drive drive(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
 WeaponSystem weapons;

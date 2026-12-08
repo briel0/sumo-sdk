@@ -58,28 +58,17 @@ namespace {
         ACK_ERROR = 0x01,
     };
 
-    // Cópia estável do JSON de sensores no instante do comando. Necessária
-    // porque _testReadoutJson é uma String mutável, escrita pelo AutoMode::run()
-    // enquanto setValue() copia o buffer pro característic — sem essa cópia,
-    // um _testReadoutJson sendo reatribuído no meio do strncpy correria risco de
-    // leitura inconsistente.
+    // Cópia do JSON de sensores feita dentro da seção crítica abaixo.
     char s_sensorSnapshot[512];
 
-    // _testReadoutJson é escrita no loop() principal (AutoMode::run(), a cada
-    // ~150ms logo após ler os sensores) e lida aqui em handleWrite() — que
-    // roda na task própria do Bluedroid, NÃO na task do loop(). String não é
-    // thread-safe: sem essa seção crítica, um GET_SENSORS podia pegar o
-    // .c_str() no meio de uma reatribuição e devolver JSON corrompido pro
-    // app (só acontecia com o teste de sensor ativo, que é quando essa
-    // reatribuição vira frequente — combinava exatamente com o sintoma
-    // relatado: erro intermitente só "quando lê junto com o VL").
+    // _testReadoutJson é escrita no loop() e lida na task do Bluedroid:
+    // String não é thread-safe (ver docs/decisoes.md).
     portMUX_TYPE s_readoutMux = portMUX_INITIALIZER_UNLOCKED;
 
 } // namespace
 
-// A lib BLE nativa entrega o WRITE via uma classe de callback própria (não
-// um ponteiro de função C solto como o BTstack) — guarda um ponteiro pra a
-// instância dona e repassa pro método público handleWrite().
+// A lib BLE entrega o WRITE por uma classe de callback: repassa pro
+// handleWrite() da instância dona.
 class BleConfigServerCallbacks : public BLECharacteristicCallbacks {
   public:
     explicit BleConfigServerCallbacks(BleConfigServer *owner) : _owner(owner) {}

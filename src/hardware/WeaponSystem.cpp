@@ -72,12 +72,8 @@ void WeaponSystem::retractAll() {
 void WeaponSystem::setServoAngle(int index, int angle) {
     if(index >= 0 && index < _servoCount && _servos[index] != nullptr) {
         _servos[index]->setAngle(angle);
-        // Sem isso, _deployed ficava do jeito que estava antes desse
-        // comando (geralmente false) — e o auto-deploy do RCMode
-        // (!weaponsArmed && robô se movendo) rodava logo em seguida e
-        // sobrescrevia o ângulo pro _deployAngle padrão no mesmo frame (ou
-        // no próximo). Marcar como "deployed" aqui é o que faz o ângulo
-        // customizado realmente pegar, independente do estado anterior.
+        // Ângulo customizado conta como armado: senão o auto-deploy do
+        // RCMode sobrescreve com o _deployAngle no frame seguinte.
         _deployed = true;
     }
 }

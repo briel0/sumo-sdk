@@ -31,8 +31,8 @@ namespace Config {
     // pra dar o máximo de tempo de estabilização antes de ler qualquer sensor.
     static constexpr int PIN_SENSOR_POWER = 25;
 
-    // Os dois QRE1113 sao analogicos e ficam no ADC1 (34 e 39): o ADC2 morre
-    // enquanto o WiFi do painel esta de pe.
+    // Os dois QRE1113 sao analogicos e ficam no ADC1 (34 e 39): o ADC2 nao
+    // le com WiFi ligado.
     static constexpr uint8_t PIN_LINHA_ESQ = 34;
     static constexpr uint8_t PIN_LINHA_DIR = 39;
 

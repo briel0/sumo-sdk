@@ -63,8 +63,6 @@ void AutoMode::init() {
     _configServer.begin();
 }
 
-// _config é a struct com as configurações que vem do site :)
-
 // O LED reflete o estado do frame anterior: é pintado antes da FSM andar.
 void AutoMode::showStatus(bool irStart, bool irReady) {
     if(_state == State::SelectingStrategy || _state == State::DisconnectingRadio) {

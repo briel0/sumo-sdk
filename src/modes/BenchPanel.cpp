@@ -1,11 +1,8 @@
 #include "BenchPanel.hpp"
 #include <Arduino.h>
 
-// O readout do painel é ESPAÇADO de propósito. getSensorStatusJSON() é caro:
-// monta String no heap e, na Arruela, faz uma leitura I2C do VL53L0X que
-// BLOQUEIA até sair amostra nova (dezenas de ms, até 500 no timeout). Chamando
-// todo frame, o loop trava nesse I2C e o servidor deixa de responder ao
-// celular. A HUD não precisa de mais que ~7 amostras por segundo.
+// getSensorStatusJSON() é caro (heap e I2C bloqueante): o painel não precisa
+// de mais que ~7 leituras por segundo (ver docs/decisoes.md).
 static constexpr unsigned long INTERVALO_READOUT_MS = 150;
 
 // Frente, ré, pivô pra direita, pivô pra esquerda — nessa ordem pra separar
