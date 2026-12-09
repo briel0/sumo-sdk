@@ -835,6 +835,10 @@
         .app-nudge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px; }
         .app-nudge button { width: auto; }
         html.tema-novo .app-nudge-actions .btn-instalar {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            font-weight: 700;
             background: var(--accent-soft);
             border-color: var(--accent-soft);
             color: var(--bg);
@@ -965,6 +969,18 @@
         <div class="app-nudge-actions">
             <button type="button" id="app-nudge-instalar" class="btn-instalar" onclick="Instalar.instalar()">Instalar</button>
             <button type="button" class="btn-link" onclick="Instalar.nuncaMais()">Não mostrar novamente</button>
+        </div>
+    </aside>
+
+    <!-- No iPhone o convite é outro: indicar o Bluefy (ver Instalar). -->
+    <aside id="iphone-nudge" class="app-nudge" aria-labelledby="iphone-nudge-title" hidden>
+        <button type="button" class="app-nudge-close" aria-label="Fechar" onclick="Instalar.fechar('iphone')">×</button>
+        <h2 id="iphone-nudge-title">No iPhone, use o Bluefy</h2>
+        <p>O Safari do iPhone não tem Bluetooth pra sites, então daqui não dá pra conectar no robô. Instale o <b>Bluefy</b> (grátis), abra ele e entre em <b class="site-endereco"></b>.</p>
+        <div class="app-nudge-actions">
+            <a class="btn-instalar" href="https://apps.apple.com/app/id1492822055" target="_blank" rel="noopener">Baixar o Bluefy</a>
+            <button type="button" class="btn-link" onclick="Instalar.copiarLink(this)">Copiar link</button>
+            <button type="button" class="btn-link" onclick="Instalar.nuncaMais('iphone')">Não mostrar novamente</button>
         </div>
     </aside>
 
@@ -1858,14 +1874,37 @@
                 ]
             };
 
+            // Tela com os dados do Arruela, sem robô: ?demo, ou "Só ver a
+            // tela" no aviso de navegador sem Bluetooth.
+            function showMock() {
+                UI.closeModal();
+                UI.log(DEMO ? 'MODO DEMO — DADOS DO ARRUELA, SEM ROBÔ' : 'BLUETOOTH INDISPONÍVEL NESTE NAVEGADOR — MODO MOCK (SÓ LAYOUT)', !DEMO);
+                UI.renderProfile(DEMO_DADOS.profile);
+                Params.showMock(DEMO_DADOS.params.map(p => ({ ...p })));
+                UI.setConnection('mock');
+            }
+
+            // Navegador sem Web Bluetooth (Safari, Firefox, qualquer coisa no
+            // iPhone): explica em vez de cair calado no mock.
+            function explainNoBluetooth() {
+                const bodyHtml = Instalar.ehIOS()
+                    ? 'O Safari do iPhone não tem Bluetooth pra sites, e no iPhone todo navegador usa o Safari por baixo.<br><br>'
+                      + `Instale o <b>Bluefy</b> (grátis), abra ele e entre em <b>${Instalar.endereco()}</b>.`
+                    : 'Este navegador não tem Bluetooth pra sites.<br><br>Abra o site no <b>Chrome</b> ou no <b>Edge</b> (Android ou computador).';
+                const principal = Instalar.ehIOS()
+                    ? '<button class="btn-confirm" onclick="UI.closeModal(); window.open(Instalar.BLUEFY_URL, \'_blank\', \'noopener\')">Baixar o Bluefy</button>'
+                    : '<button class="btn-confirm" onclick="UI.closeModal()">OK</button>';
+                UI.openModal({
+                    title: 'Sem Bluetooth aqui',
+                    bodyHtml: `<div style="text-align:center;">${bodyHtml}</div>`,
+                    actionsHtml: { html: '<button class="btn-confirm" onclick="Actions.showMock()">Só ver a tela</button>' + principal },
+                    tone: 'warn',
+                });
+            }
+
             function connect() {
-                if (!navigator.bluetooth || DEMO) {
-                    UI.log(DEMO ? 'MODO DEMO — DADOS DO ARRUELA, SEM ROBÔ' : 'BLUETOOTH INDISPONÍVEL NESTE NAVEGADOR — MODO MOCK (SÓ LAYOUT)', !DEMO);
-                    UI.renderProfile(DEMO_DADOS.profile);
-                    Params.showMock(DEMO_DADOS.params.map(p => ({ ...p })));
-                    UI.setConnection('mock');
-                    return;
-                }
+                if (DEMO) { showMock(); return; }
+                if (!navigator.bluetooth) { explainNoBluetooth(); return; }
 
                 UI.log('CONECTANDO AO ROBÔ...');
                 UI.withBusy(UI.el.connectBtn, Transport.getProfile())
@@ -2139,7 +2178,7 @@
             }
 
             return {
-                switchTab, connect, toggleTest, confirmMotorPolarity, cycleMotorPolarity,
+                switchTab, connect, showMock, toggleTest, confirmMotorPolarity, cycleMotorPolarity,
                 toggleWeapon, setWeapon, dispatchMacroTest, selectCategory,
                 openTacticalConfirm, transmitTactic,
             };
@@ -2158,19 +2197,26 @@
     <script>
         // =================================================
         // INSTALAR — app no celular (PWA), no formato do site da GRUB.
-        // O cartão só aparece quando o navegador avisa que dá pra instalar
-        // (evento beforeinstallprompt: Chrome/Edge/Samsung no Android e no
-        // PC). Ficam de fora de propósito:
-        //  - iPhone/iPad: o Safari não tem Web Bluetooth, nem como site nem
-        //    como app instalado, então o app não conectaria no robô;
-        //  - Firefox: mesma coisa, sem Web Bluetooth.
+        // Dois cartões, nunca os dois juntos:
+        //  - "app": aparece quando o navegador avisa que dá pra instalar
+        //    (evento beforeinstallprompt: Chrome/Edge/Samsung no Android e
+        //    no PC). Firefox não dispara o evento, e sem Web Bluetooth o app
+        //    nem serviria.
+        //  - "iphone": no iPhone/iPad sem Web Bluetooth (Safari, e qualquer
+        //    navegador de lá, que é Safari por baixo), indica o Bluefy, um
+        //    navegador com Web Bluetooth. Dentro do Bluefy navigator.bluetooth
+        //    existe, então o cartão some sozinho.
         // "×" esconde até fechar a aba (sessionStorage); "Não mostrar
         // novamente" esconde de vez neste aparelho (localStorage).
         // =================================================
         const Instalar = (() => {
-            const CHAVE_DEPOIS = 'sumo.appNudge.depois';
-            const CHAVE_NUNCA = 'sumo.appNudge.nunca';
-            const cartao = document.getElementById('app-nudge');
+            const BLUEFY_URL = 'https://apps.apple.com/app/id1492822055';
+            const cartoes = {
+                app: document.getElementById('app-nudge'),
+                iphone: document.getElementById('iphone-nudge'),
+            };
+            const chaveDepois = (qual) => `sumo.${qual}Nudge.depois`;
+            const chaveNunca = (qual) => `sumo.${qual}Nudge.nunca`;
             let pedido = null; // o beforeinstallprompt guardado
 
             function ler(storage, chave) {
@@ -2182,33 +2228,54 @@
             function rodandoComoApp() {
                 return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
             }
-            function esconder() { cartao.hidden = true; }
+            // iPad com iPadOS 13+ se apresenta como Mac; o toque denuncia.
+            function ehIOS() {
+                return /iPhone|iPad|iPod/.test(navigator.userAgent)
+                    || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+            }
+            function endereco() { return location.host + location.pathname.replace(/index\.html$/, ''); }
+            function dispensado(qual) {
+                return ler(localStorage, chaveNunca(qual)) || ler(sessionStorage, chaveDepois(qual));
+            }
+            function mostrar(qual) { if (!dispensado(qual)) cartoes[qual].hidden = false; }
+            function esconder(qual) { cartoes[qual].hidden = true; }
 
             if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
                 navigator.serviceWorker.register('sw.js').catch(() => {});
             }
 
+            document.querySelectorAll('.site-endereco').forEach(b => { b.textContent = endereco(); });
+            if (ehIOS() && !navigator.bluetooth) mostrar('iphone');
+
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault(); // o cartão substitui o mini-banner do Chrome
                 pedido = e;
-                if (rodandoComoApp() || ler(localStorage, CHAVE_NUNCA) || ler(sessionStorage, CHAVE_DEPOIS)) return;
-                cartao.hidden = false;
+                if (!rodandoComoApp()) mostrar('app');
             });
-            window.addEventListener('appinstalled', () => { pedido = null; esconder(); });
+            window.addEventListener('appinstalled', () => { pedido = null; esconder('app'); });
 
             async function instalar() {
-                if (!pedido) { esconder(); return; }
+                if (!pedido) { esconder('app'); return; }
                 const p = pedido;
                 pedido = null; // o Chrome só deixa usar o pedido uma vez
-                esconder();
+                esconder('app');
                 await p.prompt();
                 const { outcome } = await p.userChoice;
                 if (outcome === 'accepted') UI.log('APP INSTALADO // PROCURE O ÍCONE NA TELA INICIAL');
             }
-            function fechar() { gravar(sessionStorage, CHAVE_DEPOIS); esconder(); }
-            function nuncaMais() { gravar(localStorage, CHAVE_NUNCA); esconder(); }
+            async function copiarLink(btn) {
+                try {
+                    await navigator.clipboard.writeText('https://' + endereco());
+                    btn.textContent = 'Link copiado';
+                } catch {
+                    btn.textContent = 'Não deu pra copiar';
+                }
+                setTimeout(() => { btn.textContent = 'Copiar link'; }, 2500);
+            }
+            function fechar(qual = 'app') { gravar(sessionStorage, chaveDepois(qual)); esconder(qual); }
+            function nuncaMais(qual = 'app') { gravar(localStorage, chaveNunca(qual)); esconder(qual); }
 
-            return { instalar, fechar, nuncaMais };
+            return { BLUEFY_URL, ehIOS, endereco, instalar, copiarLink, fechar, nuncaMais };
         })();
     </script>
 </body>
