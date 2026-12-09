@@ -6,8 +6,8 @@
 SmokerAuto::SmokerAuto(Drive &drive, WeaponSystem &weapons)
     : CombatStrategy(drive, weapons), _sensorEsq(Config::PIN_JS_ESQ), _sensorDir(Config::PIN_JS_DIR),
       _sensorFrontal(Config::PIN_JS_FRONT), _irEsq(Config::IR_ESQ), _irDir(Config::IR_DIR),
-      _irFrontal(Config::IR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
-      _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR) {}
+      _irFrontal(Config::IR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ.referencia()),
+      _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR.referencia()) {}
 
 void SmokerAuto::init() {
     _sensorEsq.init();

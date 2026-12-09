@@ -1,4 +1,5 @@
 #pragma once
+#include "Parametros.hpp"
 #include "RobotTypes.hpp"
 
 // Arruela — as macros e as aberturas que aparecem no site
@@ -8,8 +9,8 @@ namespace Config {
     // Distância até o adversário na largada, escolhida no site. Nenhuma macro
     // deste robô marca passos com `true` (scalesWithDistance), então 100% =
     // sem efeito. Ver o Marola para o uso de verdade.
-    static constexpr int DISTANCIA_PERTO_PCT = 100;
-    static constexpr int DISTANCIA_LONGE_PCT = 100;
+    inline Parametro DISTANCIA_PERTO_PCT{"Abertura", "Distancia perto (% do tempo)", "ab_perto", 100, 10, 300};
+    inline Parametro DISTANCIA_LONGE_PCT{"Abertura", "Distancia longe (% do tempo)", "ab_longe", 100, 10, 300};
 
     static const MotionSequence MACRO_FRENTAO = MACRO(
         {100, 100, 200},);
@@ -69,13 +70,13 @@ namespace Config {
     // lado repete a mesma macro nas duas colunas. Para adicionar uma, crie a
     // macro aqui em cima e acrescente uma linha.
     static const Abertura ABERTURAS[] = {
-        {"FRENTÃO", MACRO_FRENTAO, MACRO_FRENTAO},
-        {"CURVÃO", MACRO_CURVAO_ESQUERDA, MACRO_CURVAO_DIREITA},
-        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
-        {"FRENTINHA", MACRO_FRENTINHA, MACRO_FRENTINHA},
-        {"RECUO", MACRO_RECUO, MACRO_RECUO},
-        {"CURVINHA", MACRO_CURVINHA_ESQUERDA, MACRO_CURVINHA_DIREITA},
-        {"REVENGE", MACRO_REVENGE, MACRO_REVENGE},
+        {"Frentão", MACRO_FRENTAO, MACRO_FRENTAO},
+        {"Curvão", MACRO_CURVAO_ESQUERDA, MACRO_CURVAO_DIREITA},
+        {"Sem Saque", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+        {"Frentinha", MACRO_FRENTINHA, MACRO_FRENTINHA},
+        {"Recuo", MACRO_RECUO, MACRO_RECUO},
+        {"Curvinha", MACRO_CURVINHA_ESQUERDA, MACRO_CURVINHA_DIREITA},
+        {"Revenge", MACRO_REVENGE, MACRO_REVENGE},
     };
 
 }

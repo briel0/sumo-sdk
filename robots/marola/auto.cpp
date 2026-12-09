@@ -5,8 +5,8 @@
 
 MarolaAuto::MarolaAuto(Drive &drive, WeaponSystem &weapons)
     : CombatStrategy(drive, weapons), _ldrEsq(Config::PIN_LDR_ESQ), _ldrDir(Config::PIN_LDR_DIR),
-      _ldrFrente(Config::PIN_LDR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
-      _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR) {}
+      _ldrFrente(Config::PIN_LDR_FRONT), _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ.referencia()),
+      _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR.referencia()) {}
 
 void MarolaAuto::init() {
     _ldrEsq.init();
@@ -30,14 +30,14 @@ void MarolaAuto::configure(const AutoStrategy &cfg) {
             _bloqueiaAteAbrir = false;
             _velAvanco = VEL_BUSCA_LINHA;
             _frentaoAposTempo = true;
-            Serial.printf("[MAROLA] Busca SENSOR DE LINHA + FRENTAO (avanca a %d%%, no talo apos %lums).\n",
-                          VEL_BUSCA_LINHA, FRENTAO_APOS_MS);
+            Serial.printf("[MAROLA] Busca SENSOR DE LINHA + FRENTAO (avanca a %d%%, no talo apos %dms).\n",
+                          VEL_BUSCA_LINHA.valor(), FRENTAO_APOS_MS.valor());
             break;
         case BUSCA_LINHA:
             _atrasoAbrirAsaMs = 100;
             _bloqueiaAteAbrir = false;
             _velAvanco = VEL_BUSCA_LINHA;
-            Serial.printf("[MAROLA] Busca SENSOR DE LINHA (avanca a %d%%).\n", VEL_BUSCA_LINHA);
+            Serial.printf("[MAROLA] Busca SENSOR DE LINHA (avanca a %d%%).\n", VEL_BUSCA_LINHA.valor());
             break;
         case ASA_DELAY_500:
             _atrasoAbrirAsaMs = 500;

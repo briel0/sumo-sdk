@@ -2,6 +2,7 @@
 #include "CombatStrategy.hpp"
 #include "JS40F.hpp"
 #include "MotionPlayer.hpp"
+#include "Parametros.hpp"
 #include "QRE1113.hpp"
 #include "RobotTypes.hpp"
 #include "ToFSensor.hpp"
@@ -21,10 +22,10 @@ enum Busca : int {
 // nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
 // auto.cpp e acrescente uma linha aqui.
 static constexpr OpcaoBusca BUSCAS[] = {
-    {BUSCA_PADRAO, "BUSCA PADRÃO"},           {BUSCA_LENTA, "BUSCA LENTA"},
-    {BUSCA_TOF, "BUSCA POR DISTÂNCIA"},       {BUSCA_GATO_PRETO, "BUSCA GATO PRETO"},
-    {BUSCA_BALA_TENSA, "BUSCA BALA TENSA"},   {BUSCA_PINBALL, "BUSCA PINBALL"},
-    {BUSCA_PINBALL_ASA, "BUSCA PINBALL ASA"},
+    {BUSCA_PADRAO, "Busca Padrão"},           {BUSCA_LENTA, "Busca Lenta"},
+    {BUSCA_TOF, "Busca por Distância"},       {BUSCA_GATO_PRETO, "Busca Gato Preto"},
+    {BUSCA_BALA_TENSA, "Busca Bala Tensa"},   {BUSCA_PINBALL, "Busca Pinball"},
+    {BUSCA_PINBALL_ASA, "Busca Pinball Asa"},
 };
 
 class ArruelaAuto : public CombatStrategy {
@@ -53,18 +54,23 @@ class ArruelaAuto : public CombatStrategy {
 
     Direction _ultimoLado = Direction::Left;
 
-    static constexpr int VEL_BUSCA_GIRO = 65;  // BUSCA PADRAO: varre rapido
-    static constexpr int VEL_BUSCA_LENTA = 55; // BUSCA LENTA: demora em cima do alvo
-    static constexpr int VEL_PINBALL = 45;     // BUSCA PINBALL: avanco reto enquanto nao ve ninguem
-    static constexpr int VEL_ATAQUE_MAX = 100;
-    static constexpr int VEL_ATAQUE_REDUZIDA = 60;
+    // BUSCA PADRAO: varre rapido
+    static inline Parametro VEL_BUSCA_GIRO{"Busca", "Giro da busca padrao (%)", "vel_giro", 65, 0, 100};
+    // BUSCA LENTA: demora em cima do alvo
+    static inline Parametro VEL_BUSCA_LENTA{"Busca", "Giro da busca lenta (%)", "vel_lenta", 55, 0, 100};
+    // BUSCA PINBALL: avanco reto enquanto nao ve ninguem
+    static inline Parametro VEL_PINBALL{"Busca", "Avanco do pinball (%)", "vel_pinball", 45, 0, 100};
+    static inline Parametro VEL_ATAQUE_MAX{"Ataque", "Ataque (%)", "vel_ataque", 100, 0, 100};
+    static inline Parametro VEL_ATAQUE_REDUZIDA{"Ataque", "Roda de dentro na correcao (%)", "vel_ataque_red", 60, 0,
+                                                100};
 
     // BUSCA_TOF: so ataca com o VL53L0X enxergando alvo abaixo deste limiar.
-    static constexpr uint16_t LIMIAR_TOF_MM = 200;
+    static inline Parametro LIMIAR_TOF_MM{"Sensores", "Distancia de ataque do ToF (mm)", "tof_mm", 200, 0, 2000};
 
     // Espacamento entre leituras do ToF. Precisa ser maior que o orcamento de
     // 20ms configurado no ToFSensor, senao a leitura gira no I2C esperando amostra.
-    static constexpr unsigned long INTERVALO_TOF_MS = 25;
+    static inline Parametro INTERVALO_TOF_MS{"Sensores", "Intervalo entre leituras do ToF (ms)", "tof_ms", 25, 21,
+                                             1000};
 
     unsigned long _ultimaLeituraToF = 0;
 
@@ -77,8 +83,8 @@ class ArruelaAuto : public CombatStrategy {
     // atacar pelo frontal) — a espera so quebra antes se o VL53L0X confirmar
     // alvo dentro do limiar, disparando o ataque na hora. Esgotada a janela
     // sem confirmacao, entrega a luta pra BUSCA_PADRAO.
-    static constexpr unsigned long DURACAO_GATO_PRETO_MS = 2000;
-    static constexpr uint16_t LIMIAR_GATO_PRETO_MM = 380;
+    static inline Parametro DURACAO_GATO_PRETO_MS{"Busca", "Gato preto: duracao (ms)", "gato_ms", 2000, 0, 20000};
+    static inline Parametro LIMIAR_GATO_PRETO_MM{"Busca", "Gato preto: distancia (mm)", "gato_mm", 380, 0, 2000};
     unsigned long _inicioGatoPreto = 0;
 
     // BUSCA_PINBALL_ASA: ate bater esse tanto de vezes na linha, ignora os

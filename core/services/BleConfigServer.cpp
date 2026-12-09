@@ -1,5 +1,7 @@
 #include "BleConfigServer.hpp"
 #include "Config.hpp"
+#include "Parametros.hpp"
+#include "ParametrosNvs.hpp"
 #include "ProfileJson.hpp"
 #include "auto.hpp"
 #include <Arduino.h>
@@ -48,6 +50,12 @@ namespace {
         CMD_SET_WEAPON = 0x06,
         CMD_CYCLE_MOTOR_POLARITY = 0x07,
         CMD_GET_PROFILE_CHUNK = 0x08,
+        // Parâmetros de ajuste (Parametros.hpp). As chaves vão como texto,
+        // não como posição: a ordem da lista pode mudar entre firmwares.
+        CMD_GET_PARAMS_CHUNK = 0x09, // offset:u16 -> total:u16 + pedaço do JSON
+        CMD_SET_PARAM = 0x0A,        // tam:u8, chave, valor:i32 -> ack (vale na hora, sem salvar)
+        CMD_SAVE_PARAMS = 0x0B,      // -> ack (grava na NVS)
+        CMD_RESET_PARAM = 0x0C,      // tam:u8, chave -> ack (tam 0 = todos; sem salvar)
     };
 
     // Quantos bytes do perfil vão em cada resposta do
@@ -59,6 +67,42 @@ namespace {
         ACK_OK = 0x00,
         ACK_ERROR = 0x01,
     };
+
+    // Lê a chave (tam:u8 + texto) que começa em buffer[1]. false se o pacote
+    // é curto demais ou a chave não cabe.
+    bool readKey(const uint8_t *buffer, size_t size, char *key, size_t keySize, size_t &next) {
+        if(size < 2) {
+            return false;
+        }
+        const size_t len = buffer[1];
+        if(len >= keySize || size < 2 + len) {
+            return false;
+        }
+        memcpy(key, buffer + 2, len);
+        key[len] = '\0';
+        next = 2 + len;
+        return true;
+    }
+
+    // Resposta em pedaços para textos maiores que uma characteristic (512
+    // bytes): total:u16 little-endian + até PROFILE_CHUNK_SIZE bytes a partir
+    // do offset que veio no pedido. O site pede de novo, somando o que já
+    // recebeu, até juntar `total`.
+    bool sendChunk(BLECharacteristic *characteristic, const uint8_t *buffer, size_t size, const String &text) {
+        if(size < 3) {
+            return false;
+        }
+        const size_t total = text.length();
+        const size_t offset = min((size_t)(buffer[1] | (buffer[2] << 8)), total);
+        const size_t len = min(PROFILE_CHUNK_SIZE, total - offset);
+
+        uint8_t chunk[2 + PROFILE_CHUNK_SIZE];
+        chunk[0] = total & 0xff;
+        chunk[1] = (total >> 8) & 0xff;
+        memcpy(chunk + 2, text.c_str() + offset, len);
+        characteristic->setValue(chunk, 2 + len);
+        return true;
+    }
 
     // Cópia do JSON de sensores feita dentro da seção crítica abaixo.
     char s_sensorSnapshot[512];
@@ -100,26 +144,73 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
             characteristic->setValue((uint8_t *)_profileJson.c_str(), _profileJson.length());
             return;
 
-        case CMD_GET_PROFILE_CHUNK: {
-            // Payload: offset:u16 little-endian. Resposta: total:u16
-            // little-endian (tamanho do JSON inteiro) + até PROFILE_CHUNK_SIZE
-            // bytes a partir do offset. O app pede de novo, somando o que já
-            // recebeu, até juntar `total` bytes. O CMD_GET_PROFILE acima fica
-            // só pra app antigo, e corta perfil maior que 512 bytes.
-            if(bufferSize < 3) {
+        case CMD_GET_PROFILE_CHUNK:
+            // O CMD_GET_PROFILE acima fica só pra app antigo, e corta perfil
+            // maior que 512 bytes.
+            if(!sendChunk(characteristic, buffer, bufferSize, _profileJson)) {
                 ack = ACK_ERROR;
                 break;
             }
-            const size_t total = _profileJson.length();
-            const size_t offset = min((size_t)(buffer[1] | (buffer[2] << 8)), total);
-            const size_t len = min(PROFILE_CHUNK_SIZE, total - offset);
-
-            uint8_t chunk[2 + PROFILE_CHUNK_SIZE];
-            chunk[0] = total & 0xff;
-            chunk[1] = (total >> 8) & 0xff;
-            memcpy(chunk + 2, _profileJson.c_str() + offset, len);
-            characteristic->setValue(chunk, 2 + len);
             return;
+
+        case CMD_GET_PARAMS_CHUNK:
+            // Foto da lista no primeiro pedaço: os pedaços seguintes vêm do
+            // mesmo texto, mesmo que um valor mude no meio da leitura.
+            if(bufferSize >= 3 && buffer[1] == 0 && buffer[2] == 0) {
+                _paramsJson = "";
+                montarParametrosJson(_paramsJson);
+            }
+            if(!sendChunk(characteristic, buffer, bufferSize, _paramsJson)) {
+                ack = ACK_ERROR;
+                break;
+            }
+            return;
+
+        case CMD_SET_PARAM: {
+            char key[Parametro::TAMANHO_MAX_CHAVE + 1];
+            size_t next = 0;
+            Parametro *param = nullptr;
+            if(readKey(buffer, bufferSize, key, sizeof(key), next) && bufferSize >= next + 4) {
+                param = Parametro::buscar(key);
+            }
+            const int32_t value = param ? (int32_t)(buffer[next] | (buffer[next + 1] << 8) | (buffer[next + 2] << 16) |
+                                                    ((uint32_t)buffer[next + 3] << 24))
+                                        : 0;
+            if(param == nullptr || !param->definir(value)) {
+                Serial.printf("[PARAM] Recusado: '%s' = %d.\n", param ? key : "?", (int)value);
+                ack = ACK_ERROR;
+                break;
+            }
+            Serial.printf("[PARAM] %s = %d (ainda nao salvo).\n", param->nome(), param->valor());
+            break;
+        }
+
+        case CMD_SAVE_PARAMS:
+            ack = ParametrosNvs::salvar() ? ACK_OK : ACK_ERROR;
+            break;
+
+        case CMD_RESET_PARAM: {
+            char key[Parametro::TAMANHO_MAX_CHAVE + 1];
+            size_t next = 0;
+            if(!readKey(buffer, bufferSize, key, sizeof(key), next)) {
+                ack = ACK_ERROR;
+                break;
+            }
+            if(key[0] == '\0') {
+                for(Parametro *p = Parametro::primeiro(); p != nullptr; p = p->proximo()) {
+                    p->restaurarPadrao();
+                }
+                Serial.println("[PARAM] Todos no padrao (ainda nao salvo).");
+                break;
+            }
+            Parametro *param = Parametro::buscar(key);
+            if(param == nullptr) {
+                ack = ACK_ERROR;
+                break;
+            }
+            param->restaurarPadrao();
+            Serial.printf("[PARAM] %s no padrao (ainda nao salvo).\n", param->nome());
+            break;
         }
 
         case CMD_GET_SENSORS:

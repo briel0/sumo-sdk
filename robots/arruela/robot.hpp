@@ -1,4 +1,5 @@
 #pragma once
+#include "Parametros.hpp"
 #include "RobotTypes.hpp"
 
 // Arruela — a máquina: pinos, motores, servos e sensores.
@@ -32,8 +33,8 @@ namespace Config {
 
     // Limiares separados de proposito: os dois QRE nunca leem igual no mesmo
     // dojo. Calibre cada um na bancada antes da luta.
-    static constexpr uint16_t LINHA_THRESHOLD_ESQ = 1000;
-    static constexpr uint16_t LINHA_THRESHOLD_DIR = 1000;
+    inline Parametro LINHA_THRESHOLD_ESQ{"Linha", "Limiar da linha esquerda (ADC)", "lin_esq", 1000, 0, 4095};
+    inline Parametro LINHA_THRESHOLD_DIR{"Linha", "Limiar da linha direita (ADC)", "lin_dir", 1000, 0, 4095};
 
     static constexpr int PIN_STATUS_LED = 33;
     static constexpr int STATUS_LED_COUNT = 5;

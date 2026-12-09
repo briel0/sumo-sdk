@@ -1,6 +1,6 @@
 #include "hardware/sensors/QRE1113.hpp"
 
-QRE1113::QRE1113(uint8_t pin, uint16_t threshold) : _pin(pin), _threshold(threshold) {}
+QRE1113::QRE1113(uint8_t pin, const int &threshold) : _pin(pin), _threshold(threshold) {}
 
 void QRE1113::init() const {
     pinMode(_pin, INPUT);

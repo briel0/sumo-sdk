@@ -1,4 +1,5 @@
 #pragma once
+#include "Parametros.hpp"
 #include "RobotTypes.hpp"
 
 // Marola — as macros e as aberturas que aparecem no site
@@ -9,8 +10,8 @@ namespace Config {
     // (em %) multiplica só o tempo dos passos marcados com `true` no fim —
     // {esq, dir, ms, true} —, que são os avanços e rés; giros e paradas ficam
     // no tempo fixo. MÉDIO é sempre 100%. Aplicado pelo AutoMode na largada.
-    static constexpr int DISTANCIA_PERTO_PCT = 70;
-    static constexpr int DISTANCIA_LONGE_PCT = 160;
+    inline Parametro DISTANCIA_PERTO_PCT{"Abertura", "Distancia perto (% do tempo)", "ab_perto", 70, 10, 300};
+    inline Parametro DISTANCIA_LONGE_PCT{"Abertura", "Distancia longe (% do tempo)", "ab_longe", 160, 10, 300};
 
     static const MotionSequence MACRO_FRENTAO = MACRO(
         {100, 100, 300, true});
@@ -203,21 +204,21 @@ namespace Config {
     // lado repete a mesma macro nas duas colunas. Para adicionar uma, crie a
     // macro aqui em cima e acrescente uma linha.
     static const Abertura ABERTURAS[] = {
-        {"FRENTAO", MACRO_FRENTAO, MACRO_FRENTAO},
-        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
-        {"CURVAO", MACRO_CURVAO_ESQUERDA, MACRO_CURVAO_DIREITA},
-        {"FRENTAO PROGRESSIVO", MACRO_FRENTAO_PROGRESSIVO, MACRO_FRENTAO_PROGRESSIVO},
-        {"FRENTAO BOLADO", MACRO_FRENTAO_BOLADO, MACRO_FRENTAO_BOLADO},
-        {"ESPERA", MACRO_ESPERA, MACRO_ESPERA},
-        {"COSTAS RETO", MACRO_COSTAS_RETO, MACRO_COSTAS_RETO},
-        {"COSTAS", MACRO_COSTAS_ESQUERDA, MACRO_COSTAS_DIREITA},
-        {"CURVA LEVE", MACRO_CURVA_LEVE_ESQUERDA, MACRO_CURVA_LEVE_DIREITA},
-        {"CURVA PESADA", MACRO_CURVA_PESADA_ESQUERDA, MACRO_CURVA_PESADA_DIREITA},
-        {"DIAGONAL", MACRO_DIAGONAL_ESQUERDA, MACRO_DIAGONAL_DIREITA},
+        {"Frentão", MACRO_FRENTAO, MACRO_FRENTAO},
+        {"Sem Saque", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+        {"Curvão", MACRO_CURVAO_ESQUERDA, MACRO_CURVAO_DIREITA},
+        {"Frentão Progressivo", MACRO_FRENTAO_PROGRESSIVO, MACRO_FRENTAO_PROGRESSIVO},
+        {"Frentão Bolado", MACRO_FRENTAO_BOLADO, MACRO_FRENTAO_BOLADO},
+        {"Espera", MACRO_ESPERA, MACRO_ESPERA},
+        {"Costas Reto", MACRO_COSTAS_RETO, MACRO_COSTAS_RETO},
+        {"Costas", MACRO_COSTAS_ESQUERDA, MACRO_COSTAS_DIREITA},
+        {"Curva Leve", MACRO_CURVA_LEVE_ESQUERDA, MACRO_CURVA_LEVE_DIREITA},
+        {"Curva Pesada", MACRO_CURVA_PESADA_ESQUERDA, MACRO_CURVA_PESADA_DIREITA},
+        {"Diagonal", MACRO_DIAGONAL_ESQUERDA, MACRO_DIAGONAL_DIREITA},
         {"V", MACRO_V_ESQUERDA, MACRO_V_DIREITA},
-        {"AQUELE LA", MACRO_AQUELE_LA_ESQUERDA, MACRO_AQUELE_LA_DIREITA},
-        {"GIRO 45", MACRO_GIRO_45_ESQUERDA, MACRO_GIRO_45_DIREITA},
-        {"DESEMPATE", MACRO_DESEMPATE_ESQUERDA, MACRO_DESEMPATE_DIREITA},
+        {"Aquele Lá", MACRO_AQUELE_LA_ESQUERDA, MACRO_AQUELE_LA_DIREITA},
+        {"Giro 45", MACRO_GIRO_45_ESQUERDA, MACRO_GIRO_45_DIREITA},
+        {"Desempate", MACRO_DESEMPATE_ESQUERDA, MACRO_DESEMPATE_DIREITA},
     };
 
 }

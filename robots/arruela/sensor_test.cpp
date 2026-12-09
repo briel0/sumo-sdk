@@ -15,6 +15,7 @@
 */
 
 #include "JS40F.hpp"
+#include "ParametrosNvs.hpp"
 #include "QRE1113.hpp"
 #include "ToFSensor.hpp"
 #include "robot.hpp"
@@ -29,8 +30,8 @@ static JS40F sensorDir(Config::PIN_JS_DIR);
 static JS40F sensorFrontal(Config::PIN_JS_FRONT);
 // Mesmo construtor do ArruelaAuto: sem XSHUT, endereco padrao.
 static ToFSensor sensorDistancia;
-static QRE1113 linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ);
-static QRE1113 linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR);
+static QRE1113 linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ.referencia());
+static QRE1113 linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR.referencia());
 
 static bool toFOk = false;
 static int linhasImpressas = 0;
@@ -66,6 +67,9 @@ void setup() {
     digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
 
     Serial.begin(115200);
+    // Antes de tudo que usa número de ajuste: o que foi salvo pelo site vale
+    // mais que o padrão do código.
+    ParametrosNvs::carregar();
     delay(500);
 
     Serial.println();
@@ -92,8 +96,8 @@ void setup() {
     Serial.println("\n-- QRE1113 (linha, analogico) --");
     linhaEsq.init();
     linhaDir.init();
-    Serial.printf("  Linha Esq   pino %d  threshold %u\n", Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ);
-    Serial.printf("  Linha Dir   pino %d  threshold %u\n", Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR);
+    Serial.printf("  Linha Esq   pino %d  threshold %d\n", Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ.valor());
+    Serial.printf("  Linha Dir   pino %d  threshold %d\n", Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR.valor());
 
     Serial.println("\nJS40F: 1 = alvo detectado, 0 = livre. ToF: mm; off = sensor nao subiu.");
     Serial.println("Linha: valor ADC bruto (0-4095).");

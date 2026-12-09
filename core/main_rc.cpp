@@ -1,6 +1,7 @@
 #include "Config.hpp"
 #include "Drive.hpp"
 #include "IRreader.hpp"
+#include "ParametrosNvs.hpp"
 #include "RCMode.hpp"
 #include "StatusLED.hpp"
 #include "WeaponSystem.hpp"
@@ -17,6 +18,9 @@ RCMode rcMode(drive, weapons, statusLed);
 
 void setup() {
     Serial.begin(115200);
+    // Antes de tudo que usa número de ajuste: o que foi salvo pelo site vale
+    // mais que o padrão do código.
+    ParametrosNvs::carregar();
     Serial.println("[MAIN] Inicializando subsistemas do Sumô (firmware RC).");
 
     drive.initPolarity();

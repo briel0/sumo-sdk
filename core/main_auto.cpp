@@ -2,6 +2,7 @@
 #include "Config.hpp"
 #include "Drive.hpp"
 #include "IRreader.hpp"
+#include "ParametrosNvs.hpp"
 #include "StatusLED.hpp"
 #include "WeaponSystem.hpp"
 #include "auto.hpp"
@@ -29,6 +30,9 @@ void setup() {
     }
 
     Serial.begin(115200);
+    // Antes de tudo que usa número de ajuste: o que foi salvo pelo site vale
+    // mais que o padrão do código.
+    ParametrosNvs::carregar();
     Wire.begin(); // Inicializa I2C
     Serial.println("[MAIN] Inicializando subsistemas do Sumô (firmware AUTO).");
 
