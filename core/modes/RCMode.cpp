@@ -138,10 +138,20 @@ void RCMode::run() {
     // Andando, o stick só freia a roda de dentro da curva, sem nunca inverter
     // ela: com throttle ± steer, gatilho leve e stick forte faziam a roda de
     // dentro dar ré e o robô pivotar em vez de curvar (modelo do RC do Briga).
-    // Com os dois gatilhos, vale o da frente. De ré, a roda direita tem
-    // coeficiente próprio.
-    int left = forward > 0 ? forward * Config::MAX_THROTTLE / 100 : -reverse * Config::MAX_THROTTLE / 100;
-    int right = forward > 0 ? left : left * Config::RC_REVERSE_RIGHT_PCT / 100;
+    // Com os dois gatilhos, vale o da frente. Cada roda tem um ajuste por
+    // sentido (rc.hpp), para o robô andar reto com motores desiguais.
+    int left = 0;
+    int right = 0;
+    if(forward > 0) {
+        const int speed = forward * Config::MAX_THROTTLE / 100;
+        left = speed * Config::RC_TRIM_LEFT_FORWARD_PCT / 100;
+        right = speed * Config::RC_TRIM_RIGHT_FORWARD_PCT / 100;
+    }
+    else {
+        const int speed = -reverse * Config::MAX_THROTTLE / 100;
+        left = speed * Config::RC_TRIM_LEFT_REVERSE_PCT / 100;
+        right = speed * Config::RC_TRIM_RIGHT_REVERSE_PCT / 100;
+    }
     const int innerPct = 100 - abs(steer) * Config::RC_TURN_ATTENUATION_PCT / 100;
     // Roda de dentro: andando pra frente, a do lado do stick; de ré, a do outro.
     if((steer < 0) == (forward > 0)) {
