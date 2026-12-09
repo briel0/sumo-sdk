@@ -6,7 +6,7 @@ a história de como se chegou aqui está no `git log`.
 
 ## AUTO e RC são firmwares separados
 
-`src/main.cpp` é o AUTO e `src/tools/RCFirmware/main.cpp` é o RC; trocar de
+`core/main_auto.cpp` é o AUTO e `core/main_rc.cpp` é o RC; trocar de
 modo é reflash. Quando os dois viviam no mesmo binário, o Bluepad32 (BTstack,
 escaneando controles o tempo todo) e o servidor de configuração disputavam o
 mesmo rádio: os comandos HCI de advertising voltavam OK, mas o robô não
@@ -59,18 +59,24 @@ Até a largada o robô tem que caber nas medidas. Nenhuma estratégia arma no
 pediu (`armar`). O Marola é a exceção consciente: a estratégia dele abre a asa
 no primeiro frame de combate, em qualquer modo.
 
-## Um perfil por robô, sem `#if` espalhado
+## `core/` e `robots/`: infra separada dos robôs
 
-Cada robô tem uma pasta em `src/robots/<robo>/`:
+O código fica em duas pastas na raiz. `core/` é a infra, igual para todos os
+robôs, com o `.hpp` e o `.cpp` de cada peça lado a lado. `robots/` tem uma
+pasta por robô, sempre com os mesmos arquivos:
 
-- `Hardware.hpp`: a máquina (pinos, motores, servos, sensores).
-- `Macros.hpp`: a tática (aberturas, tabelas indexadas pelo id do site, o
+- `robot.hpp`: a máquina (nome, pinos, motores, servos, sensores).
+- `rc.hpp`: a pilotagem no RC.
+- `macros.hpp`: a tática (aberturas, tabelas indexadas pelo id do site, o
   JSON que o painel lê).
-- `Profile.hpp`: junta os dois e dá o nome.
-- `<Robo>Auto.*`: a estratégia; `SensorTest.cpp`: o firmware de bancada dos
-  sensores.
+- `auto.hpp`/`auto.cpp`: a estratégia; `sensor_test.cpp`: o firmware de
+  bancada dos sensores.
 
-O único lugar com `#if ROBOT_*` é o `Config.hpp`, que escolhe o perfil.
+A ideia é que quem só quer ajustar ou criar um robô não precise abrir o
+`core/`. Por isso o robô é escolhido sem nenhum `#if`: o `custom_robot` do
+env põe `robots/<robo>/` no caminho de includes, e o `Config.hpp` só inclui
+`robot.hpp`, `rc.hpp` e `macros.hpp`. Os nomes fixos é que permitem isso:
+todo robô tem um `robot.hpp`, e só o do robô do env é encontrado.
 Diferenças entre robôs viram capacidades declaradas no perfil
 (`PIN_SENSOR_POWER = -1` para quem não tem o transistor, `DISTANCIA_*_PCT = 100`
 para quem não escala a abertura), nunca `#if` no código comum.

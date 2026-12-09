@@ -1,6 +1,6 @@
 # SUMO-SDK
 
-Firmware modular para os robôs de Mini Sumô da **TamanduTech**, baseados em ESP32. Um único codebase compila para vários robôs (Caipora, Smoker, Arruela e Marola) através de perfis independentes: cada robô é uma pasta em `src/robots/`, e o resto do código lê de `Config::` sem saber qual robô está compilando.
+Firmware modular para os robôs de Mini Sumô da **TamanduTech**, baseados em ESP32. Um único codebase compila para vários robôs (Caipora, Smoker, Arruela e Marola) através de perfis independentes: cada robô é uma pasta em `robots/`, e a infra em `core/` lê de `Config::` sem saber qual robô está compilando.
 
 Cada robô tem dois firmwares: **AUTO** (autônomo, configurado pelo celular via Bluetooth Low Energy antes do round) e **RC** (pilotado com controle de PS4/Xbox via Bluepad32). Toda a lógica de combate roda em máquinas de estados não bloqueantes.
 
@@ -21,8 +21,8 @@ Requer [PlatformIO](https://platformio.org/). Cada robô tem três *environments
 
 | Env | O que é |
 |---|---|
-| `<robo>` | Firmware AUTO (`src/main.cpp`) |
-| `<robo>_rc` | Firmware RC (`src/tools/RCFirmware/main.cpp`) |
+| `<robo>` | Firmware AUTO (`core/main_auto.cpp`) |
+| `<robo>_rc` | Firmware RC (`core/main_rc.cpp`) |
 | `<robo>_sensores` | Teste de bancada: lê todos os sensores e imprime no serial |
 
 ```sh
@@ -73,15 +73,15 @@ Ligue o robô e pareie o controle (o primeiro controle que conectar é aceito).
 
 ```text
 📦 SUMO-SDK
-├── 📂 include/            Headers da parte comum
-│   ├── 📂 defs/           Config.hpp (escolhe o robô), RobotTypes.hpp (tipos compartilhados)
+├── 📂 robots/             ← o que a equipe mexe: uma pasta por robô (ver abaixo)
+├── 📂 core/               A infra, que serve a todos os robôs
+│   ├── main_auto.cpp      Firmware AUTO
+│   ├── main_rc.cpp        Firmware RC
+│   ├── 📂 defs/           Config.hpp (junta o perfil do robô), RobotTypes.hpp (tipos compartilhados)
 │   ├── 📂 hardware/       Drive, MotorPolarity, Receiver, IRreader, StatusLED, servos e armas
 │   │   └── 📂 sensors/    JS40F, LDR, QRE1113, ToFSensor (VL53L0X), TSSP4038
 │   ├── 📂 modes/          AutoMode, BenchPanel, RCMode, CombatStrategy (interface)
 │   └── 📂 services/       BleConfigServer (site via BLE), MotionPlayer (macros)
-├── 📂 src/                Implementações, espelhando o include/
-│   ├── 📂 robots/         Uma pasta por robô (ver abaixo)
-│   └── 📂 tools/          Firmware RC
 ├── 📂 docs/               decisoes.md: o porquê das escolhas de arquitetura
 ├── 📂 ui/                 Site de configuração (Web Bluetooth)
 ├── 📂 brand/              Identidade visual da TamanduTech
@@ -89,23 +89,25 @@ Ligue o robô e pareie o controle (o primeiro controle que conectar é aceito).
 └── ⚙️ platformio.ini      Envs de cada robô a partir de bases comuns
 ```
 
-Cada robô em `src/robots/<robo>/`:
+No `core/`, cada peça tem o `.hpp` e o `.cpp` lado a lado.
+
+Cada robô em `robots/<robo>/` tem sempre os mesmos arquivos:
 
 | Arquivo | O que tem |
 |---|---|
-| `Hardware.hpp` | A máquina: pinos, coeficientes de pilotagem, servos, sensores. |
-| `Macros.hpp` | A tática: aberturas, tabelas de macros indexadas pelo id do site, o JSON que o site lê. |
-| `Profile.hpp` | Junta os dois e dá o nome do robô. |
-| `<Robo>Auto.hpp/.cpp` | A estratégia autônoma (buscas, ataque, fuga de borda). |
-| `SensorTest.cpp` | O firmware de bancada dos sensores (env `<robo>_sensores`). |
+| `robot.hpp` | A máquina: nome, pinos, motores, servos e sensores. |
+| `rc.hpp` | A pilotagem no RC: velocidade máxima, giro parado, curva e ré. |
+| `macros.hpp` | A tática: aberturas, tabelas de macros indexadas pelo id do site e o JSON que o site lê. |
+| `auto.hpp` / `auto.cpp` | A estratégia autônoma (buscas, ataque, fuga de borda). |
+| `sensor_test.cpp` | O firmware de bancada dos sensores (env `<robo>_sensores`). |
 
-O `caipora_rc/` só tem perfil: o RC do Caipora usa pinos e servo próprios.
+O `caipora_rc/` não tem `auto` nem `sensor_test`: é só o perfil do RC do Caipora, que usa pinos e servo próprios.
 
 ### Peças principais
 
 | Componente | O que faz |
 |---|---|
-| `Config.hpp` | Lê a flag `-DROBOT_*` do env e inclui o perfil e a estratégia do robô. É o único lugar com `#if ROBOT_*`. |
+| `Config.hpp` | Inclui o `robot.hpp`, o `rc.hpp` e o `macros.hpp` do robô. Qual robô é vem do `custom_robot` do env, que põe a pasta dele no caminho de includes. |
 | `Drive` | Controla os dois motores (ponte H A4950) via MCPWM a 20 kHz. `setSpeed(esq, dir)` de -100 a 100, com freio ativo em 0; `spin(lado, v)` gira parado. |
 | `MotorPolarity` | Corrige motor invertido ou lados trocados sem mexer nos pinos. Guarda a correção na NVS, que sobrevive a reflash. |
 | `MotionPlayer` | Executa sequências de movimento (`{vel esq, vel dir, ms}`) sem bloquear o loop. Usado nas macros do RC e nas aberturas do AUTO. |
@@ -137,27 +139,27 @@ O IR 3 para tudo e reinicia o robô em qualquer estado.
 
 ## Como adicionar um novo robô
 
-1. Copie a pasta de um robô parecido em `src/robots/` e ajuste `Hardware.hpp` (pinos, servos, sensores), `Macros.hpp` (aberturas e o JSON do site) e o nome no `Profile.hpp`.
-2. Renomeie a estratégia (`MeuRoboAuto`), que implementa `CombatStrategy`. O construtor recebe `Drive&` e `WeaponSystem&` e repassa para a base.
-3. Registre o robô em `include/defs/Config.hpp`:
+1. Copie a pasta de um robô parecido em `robots/` e ajuste o `robot.hpp` (nome, pinos, servos, sensores), o `rc.hpp` e o `macros.hpp` (aberturas e o JSON do site).
+2. Renomeie a estratégia no `auto.hpp`/`auto.cpp` (`MeuRoboAuto`), que implementa `CombatStrategy`. O construtor recebe `Drive&` e `WeaponSystem&` e repassa para a base. No fim do `auto.hpp`, aponte o `ActiveAuto` para ela:
    ```cpp
-   #elif defined(ROBOT_MEUROBO)
-   #include "meurobo/Profile.hpp"
-
-   #include "meurobo/MeuRoboAuto.hpp"
    using ActiveAuto = MeuRoboAuto;
    ```
-4. No `platformio.ini`, crie os envs estendendo as bases:
+3. No `platformio.ini`, crie os três envs estendendo as bases:
    ```ini
    [env:meurobo]
    extends = auto
    custom_robot = meurobo
-   build_flags =
-       ${env.build_flags}
-       -DROBOT_MEUROBO
+
+   [env:meurobo_sensores]
+   extends = sensores
+   custom_robot = meurobo
+
+   [env:meurobo_rc]
+   extends = rc
+   custom_robot = meurobo
    ```
-   e o mesmo com `extends = sensores` (`meurobo_sensores`) e `extends = rc` (`meurobo_rc`, sem `custom_robot`). Inclua o robô em `ROBOTS` no `Makefile`.
-5. Robô sem algum recurso declara isso no perfil (por exemplo `PIN_SENSOR_POWER = -1`), nunca com `#if` no código comum.
+   Inclua o robô em `ROBOTS` no `Makefile`. Nada no `core/` precisa mudar.
+4. Robô sem algum recurso declara isso no perfil (por exemplo `PIN_SENSOR_POWER = -1`), nunca com `#if` no código comum.
 
 ## Decisões de arquitetura
 
