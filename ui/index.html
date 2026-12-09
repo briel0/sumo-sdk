@@ -2,9 +2,18 @@
 <html lang="pt-BR" class="tema-novo">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>SUMO AUTO</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <!-- App instalável (PWA): manifest + ícones + sw.js. O convite pra
+         instalar é o .app-nudge, lá embaixo (ver Instalar). -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#062406">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Sumo AUTO">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icones/icone-180.png">
     <!-- Cores do guia de marca da equipe (brand/1.png). A estética é a do
          site robotica-competitiva (html.tema-novo, mais abaixo): Figtree no
          texto, Bricolage Grotesque nos títulos e JetBrains Mono no log e nos
@@ -774,6 +783,75 @@
         html.tema-novo .terminal { background: var(--sunk); border-top: 1px solid var(--line); }
         html.tema-novo .terminal .log-line { font: 500 11px var(--f-mono); color: var(--accent-soft); }
         html.tema-novo .terminal .log-line.error { color: var(--alert-soft); }
+
+        /* ===== convite pra instalar o app (mesmo formato do site da GRUB) =====
+           Cartão fixo embaixo, logo acima da faixa do log; o modal (z 100)
+           fica por cima dele. */
+        .app-nudge {
+            position: fixed;
+            z-index: 60;
+            left: 16px;
+            right: 16px;
+            bottom: calc(var(--terminal-clearance) + 12px + env(safe-area-inset-bottom));
+            max-width: var(--content-max-width);
+            margin: 0 auto;
+            display: grid;
+            gap: 10px;
+            padding: 18px 20px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 3px solid var(--accent);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+            color: var(--ink);
+        }
+        .app-nudge[hidden] { display: none; }
+        /* "aside" no seletor pra ganhar dos h2 do tema (rótulo mono { ... }). */
+        html.tema-novo aside.app-nudge h2 {
+            font: 800 18px var(--f-display);
+            color: var(--ink);
+            letter-spacing: 0;
+            text-transform: none;
+            margin: 0;
+            padding-right: 32px;
+        }
+        html.tema-novo .app-nudge h2::before,
+        html.tema-novo .app-nudge h2::after { content: none; }
+        .app-nudge p, .app-nudge ol { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+        .app-nudge ol { padding-left: 22px; display: grid; gap: 4px; }
+        .app-nudge b { color: var(--ink); }
+        html.tema-novo .app-nudge-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 36px;
+            height: 36px;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            font-size: 24px;
+            line-height: 1;
+            color: var(--ink-3);
+        }
+        .app-nudge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px; }
+        .app-nudge button { width: auto; }
+        html.tema-novo .app-nudge-actions .btn-instalar {
+            background: var(--accent-soft);
+            border-color: var(--accent-soft);
+            color: var(--bg);
+            min-height: 40px;
+            padding: 6px 18px;
+            font-size: 14px;
+        }
+        html.tema-novo .app-nudge-actions .btn-link {
+            border: 0;
+            min-height: 0;
+            padding: 4px 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--ink-3);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
     </style>
 </head>
 <body>
@@ -879,6 +957,16 @@
     <footer id="terminal-log" class="terminal">
         <div id="log-lines"></div>
     </footer>
+
+    <aside id="app-nudge" class="app-nudge" aria-labelledby="app-nudge-title" hidden>
+        <button type="button" class="app-nudge-close" aria-label="Fechar" onclick="Instalar.fechar()">×</button>
+        <h2 id="app-nudge-title">O Sumo AUTO tem app</h2>
+        <p>Instale pra abrir pelo ícone na tela inicial, em tela cheia, e usar na arena mesmo sem internet.</p>
+        <div class="app-nudge-actions">
+            <button type="button" id="app-nudge-instalar" class="btn-instalar" onclick="Instalar.instalar()">Instalar</button>
+            <button type="button" class="btn-link" onclick="Instalar.nuncaMais()">Não mostrar novamente</button>
+        </div>
+    </aside>
 
     <div id="custom-modal" class="modal-overlay">
         <div id="modal-container" class="modal-box">
@@ -2065,6 +2153,63 @@
         UI.log('SYS STANDBY // UPLINK READY');
         // Modo demo (?demo na URL): já abre carregado, sem precisar tocar em CONECTAR.
         if (new URLSearchParams(location.search).has('demo')) Actions.connect();
+    </script>
+
+    <script>
+        // =================================================
+        // INSTALAR — app no celular (PWA), no formato do site da GRUB.
+        // O cartão só aparece quando o navegador avisa que dá pra instalar
+        // (evento beforeinstallprompt: Chrome/Edge/Samsung no Android e no
+        // PC). Ficam de fora de propósito:
+        //  - iPhone/iPad: o Safari não tem Web Bluetooth, nem como site nem
+        //    como app instalado, então o app não conectaria no robô;
+        //  - Firefox: mesma coisa, sem Web Bluetooth.
+        // "×" esconde até fechar a aba (sessionStorage); "Não mostrar
+        // novamente" esconde de vez neste aparelho (localStorage).
+        // =================================================
+        const Instalar = (() => {
+            const CHAVE_DEPOIS = 'sumo.appNudge.depois';
+            const CHAVE_NUNCA = 'sumo.appNudge.nunca';
+            const cartao = document.getElementById('app-nudge');
+            let pedido = null; // o beforeinstallprompt guardado
+
+            function ler(storage, chave) {
+                try { return storage.getItem(chave) === '1'; } catch { return false; }
+            }
+            function gravar(storage, chave) {
+                try { storage.setItem(chave, '1'); } catch { /* aba anônima: só esconde */ }
+            }
+            function rodandoComoApp() {
+                return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+            }
+            function esconder() { cartao.hidden = true; }
+
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            }
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault(); // o cartão substitui o mini-banner do Chrome
+                pedido = e;
+                if (rodandoComoApp() || ler(localStorage, CHAVE_NUNCA) || ler(sessionStorage, CHAVE_DEPOIS)) return;
+                cartao.hidden = false;
+            });
+            window.addEventListener('appinstalled', () => { pedido = null; esconder(); });
+
+            async function instalar() {
+                if (!pedido) { esconder(); return; }
+                const p = pedido;
+                pedido = null; // o Chrome só deixa usar o pedido uma vez
+                esconder();
+                await p.prompt();
+                const { outcome } = await p.userChoice;
+                if (outcome === 'accepted') UI.log('APP INSTALADO // PROCURE O ÍCONE NA TELA INICIAL');
+            }
+            function fechar() { gravar(sessionStorage, CHAVE_DEPOIS); esconder(); }
+            function nuncaMais() { gravar(localStorage, CHAVE_NUNCA); esconder(); }
+
+            return { instalar, fechar, nuncaMais };
+        })();
     </script>
 </body>
 </html>
