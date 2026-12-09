@@ -105,7 +105,7 @@ void RCMode::run() {
 
     int throttle = _receiver.rightTrigger() - _receiver.leftTrigger();
 
-    // Só pra saber se o piloto está andando (auto-desarme); quem move é o mixBriga().
+    // Só pra saber se o piloto está andando (auto-desarme); quem move é o fim do run().
     if(_receiver.crossHeld()) {
         throttle = 100;
     }
@@ -126,53 +126,29 @@ void RCMode::run() {
         return;
     }
 
-    mixBriga(_receiver.rightTrigger(), _receiver.leftTrigger(), steer);
-}
-
-// Mistura igual à do Briga. Sem gatilho, o stick gira parado. Com gatilho, o
-// stick só ATENUA a roda de dentro da curva, sem nunca inverter ela: com
-// throttle ± steer, gatilho parcial e stick forte faziam a roda de dentro dar
-// ré e o robô pivotar em vez de curvar. Se os dois gatilhos estão apertados,
-// vale o da frente.
-void RCMode::mixBriga(int forward, int reverse, int stick) {
-    int left = 0;
-    int right = 0;
-
+    // Gatilhos andam, stick vira. Parado, o stick gira o robô no lugar.
+    const int forward = _receiver.rightTrigger();
+    const int reverse = _receiver.leftTrigger();
     if(forward == 0 && reverse == 0) {
-        const int pivot = abs(stick) * Config::RC_PIVOT_LIMIT_PCT / 100;
-        if(stick < 0) {
-            left = -pivot;
-            right = pivot;
-        }
-        else if(stick > 0) {
-            left = pivot;
-            right = -pivot;
-        }
-        _drive.setSpeed(left, right);
+        const int pivot = steer * Config::RC_PIVOT_LIMIT_PCT / 100;
+        _drive.setSpeed(pivot, -pivot);
         return;
     }
 
-    if(forward > 0) {
-        left = forward * Config::MAX_THROTTLE / 100;
-        right = left;
+    // Andando, o stick só freia a roda de dentro da curva, sem nunca inverter
+    // ela: com throttle ± steer, gatilho leve e stick forte faziam a roda de
+    // dentro dar ré e o robô pivotar em vez de curvar (modelo do RC do Briga).
+    // Com os dois gatilhos, vale o da frente. De ré, a roda direita tem
+    // coeficiente próprio.
+    int left = forward > 0 ? forward * Config::MAX_THROTTLE / 100 : -reverse * Config::MAX_THROTTLE / 100;
+    int right = forward > 0 ? left : left * Config::RC_REVERSE_RIGHT_PCT / 100;
+    const int innerPct = 100 - abs(steer) * Config::RC_TURN_ATTENUATION_PCT / 100;
+    // Roda de dentro: andando pra frente, a do lado do stick; de ré, a do outro.
+    if((steer < 0) == (forward > 0)) {
+        left = left * innerPct / 100;
     }
     else {
-        const int speed = reverse * Config::MAX_THROTTLE / 100;
-        left = -speed;
-        right = -speed * Config::RC_REVERSE_RIGHT_PCT / 100;
+        right = right * innerPct / 100;
     }
-
-    // Roda de dentro: pra frente é a do lado do stick; de ré, a do lado oposto.
-    const int innerPct = 100 - abs(stick) * Config::RC_TURN_ATTENUATION_PCT / 100;
-    const bool innerIsLeft = (stick < 0) == (forward > 0);
-    if(stick != 0) {
-        if(innerIsLeft) {
-            left = left * innerPct / 100;
-        }
-        else {
-            right = right * innerPct / 100;
-        }
-    }
-
     _drive.setSpeed(left, right);
 }

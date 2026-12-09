@@ -52,8 +52,6 @@ class RCMode {
 
     void handleMacros();
 
-    void mixBriga(int forward, int reverse, int stick);
-
     // Segurar Start por um tempo cicla a config de polaridade dos motores
     // sem precisar do site — ver .cpp.
     void handleMotorPolarity();
