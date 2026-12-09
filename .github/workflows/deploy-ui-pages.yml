@@ -11,6 +11,7 @@ on:
       - main
     paths:
       - "ui/**"
+      - ".github/workflows/deploy-ui-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -24,21 +25,29 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Dois jobs de propósito: com o upload e o deploy no mesmo job, o deploy às
+# vezes procura o artefato logo depois do upload e não acha ("No artifacts
+# named github-pages", bug aberto em actions/deploy-pages#458). Em jobs
+# separados, o tempo de subir o segundo runner basta.
 jobs:
-  deploy:
+  empacota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Empacota ui/ como artefato do Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ui
+
+  publica:
+    needs: empacota
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Empacota ui/ como artefato do Pages
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ui
-
       - name: Publica no GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
