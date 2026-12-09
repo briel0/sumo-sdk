@@ -28,3 +28,7 @@ C:/pio/
 C:/Users/*/AppData/Local/Programs/platformio/
 # Ajustes locais do PlatformIO (ver README, seção Windows)
 platformio.local.ini
+
+# Claude Code: as skills em .claude/skills vão pro git; o resto é local
+.claude/settings.local.json
+.claude/worktrees/
