@@ -2,7 +2,7 @@
 #include "Hardware.hpp"
 #include "Macros.hpp"
 
-// Perfil do firmware RC do Caipora (src/tools/RCFirmware/main.cpp) —
+// Perfil do firmware RC do Caipora (core/main_rc.cpp) —
 // separado de robots/caipora/Profile.hpp (o do AUTO) porque o RC não usa nada de
 // estratégia autônoma: sem UI_PROFILE_JSON nem os pinos de
 // sensor (ToF/linha/LDR), só o que RCMode/Receiver realmente tocam. Valores

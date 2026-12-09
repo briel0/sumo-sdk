@@ -7,7 +7,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 
-// Firmware AUTO. O RC é outro firmware (src/tools/RCFirmware/main.cpp);
+// Firmware AUTO. O RC é outro firmware (core/main_rc.cpp);
 // o porquê está em docs/decisoes.md.
 
 Drive drive(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);

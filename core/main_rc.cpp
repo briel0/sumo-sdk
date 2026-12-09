@@ -6,7 +6,7 @@
 #include "WeaponSystem.hpp"
 #include <Arduino.h>
 
-// Firmware RC. O AUTO é outro firmware (src/main.cpp); o porquê está em
+// Firmware RC. O AUTO é outro firmware (core/main_auto.cpp); o porquê está em
 // docs/decisoes.md.
 
 Drive drive(Config::RIGHT_POS_PIN, Config::RIGHT_NEG_PIN, Config::LEFT_POS_PIN, Config::LEFT_NEG_PIN);
