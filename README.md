@@ -33,7 +33,14 @@ pio device monitor -b 115200
 
 O `Makefile` tem atalhos (`make caipora`, `make sensores-smoker`, `make monitor`...).
 
-**Windows:** copie `platformio.local.ini.example` para `platformio.local.ini`. Ele aponta o `core_dir` do PlatformIO para `C:/pio`, porque o caminho padrão estoura o limite de 260 caracteres e quebra com espaço ou acento no nome do usuário.
+**Windows:** crie na raiz um arquivo `platformio.local.ini` (ele fica fora do git) com:
+
+```ini
+[platformio]
+core_dir = C:/pio
+```
+
+Isso faz o PlatformIO guardar compilador e bibliotecas em `C:/pio`. O caminho padrão (`C:\Users\<nome>\.platformio`) estoura o limite de 260 caracteres do Windows e quebra com espaço ou acento no nome do usuário, com erros que não dizem nada sobre a causa.
 
 > AUTO e RC usam frameworks diferentes: o Arduino-ESP32 padrão no AUTO (precisa do Bluedroid para o BLE) e o fork do Bluepad32 no RC (BTstack). Alternar entre envs AUTO e RC faz o PlatformIO trocar o framework instalado, então o primeiro build depois da troca demora mais.
 
