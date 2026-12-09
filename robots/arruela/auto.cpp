@@ -7,8 +7,8 @@
 ArruelaAuto::ArruelaAuto(Drive &drive, WeaponSystem &weapons)
     : CombatStrategy(drive, weapons), _sensorEsq(Config::PIN_JS_ESQ), _sensorDir(Config::PIN_JS_DIR),
       _sensorFrontal(Config::PIN_JS_FRONT), _sensorDistancia(),
-      _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ),
-      _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR) {}
+      _linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ.referencia()),
+      _linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR.referencia()) {}
 
 void ArruelaAuto::init() {
     _sensorEsq.init();
@@ -48,7 +48,7 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
         case BUSCA_TOF:
             if(_toFOk) {
                 _buscaAtual = &ArruelaAuto::buscaToF;
-                Serial.printf("[ARRUELA] Busca POR DISTANCIA (ataca abaixo de %umm).\n", LIMIAR_TOF_MM);
+                Serial.printf("[ARRUELA] Busca POR DISTANCIA (ataca abaixo de %dmm).\n", LIMIAR_TOF_MM.valor());
             }
             else {
                 // Sem ToF esse modo nunca atacaria. Melhor lutar com a busca
@@ -60,7 +60,7 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
         case BUSCA_BALA_TENSA:
             if(_toFOk) {
                 _buscaAtual = &ArruelaAuto::buscaBalaTensa;
-                Serial.printf("[ARRUELA] Busca BALA TENSA (curvinha abaixo de %umm).\n", LIMIAR_TOF_MM);
+                Serial.printf("[ARRUELA] Busca BALA TENSA (curvinha abaixo de %dmm).\n", LIMIAR_TOF_MM.valor());
             }
             else {
                 // Sem ToF esse modo nunca dispararia a curvinha. Melhor lutar
@@ -74,8 +74,8 @@ void ArruelaAuto::configure(const AutoStrategy &cfg) {
             if(!_toFOk) {
                 Serial.println("[ARRUELA] GATO PRETO sem VL53L0X: só alinha e cai pra PADRAO depois da janela.");
             }
-            Serial.printf("[ARRUELA] Busca GATO PRETO (%lums, ataca abaixo de %umm) -> PADRAO.\n",
-                          DURACAO_GATO_PRETO_MS, LIMIAR_GATO_PRETO_MM);
+            Serial.printf("[ARRUELA] Busca GATO PRETO (%dms, ataca abaixo de %dmm) -> PADRAO.\n",
+                          DURACAO_GATO_PRETO_MS.valor(), LIMIAR_GATO_PRETO_MM.valor());
             break;
         case BUSCA_PINBALL:
             _buscaAtual = &ArruelaAuto::buscaPinball;

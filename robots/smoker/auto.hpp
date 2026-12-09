@@ -2,6 +2,7 @@
 #include "CombatStrategy.hpp"
 #include "JS40F.hpp"
 #include "MotionPlayer.hpp"
+#include "Parametros.hpp"
 #include "QRE1113.hpp"
 #include "RobotTypes.hpp"
 #include "TSSP4038.hpp"
@@ -67,8 +68,8 @@ class SmokerAuto : public CombatStrategy {
     // pelos 3 JS40F). ATAQUE: frontal viu alguem, avanca no talo sem girar.
     // BUSCA: lateral viu alguem, gira pra la; cego nos tres, gira pro ultimo
     // lado que viu alguem.
-    static constexpr int VEL_BUSCA_GIRO = 80;
-    static constexpr int VEL_ATAQUE_MAX = 100;
+    static inline Parametro VEL_BUSCA_GIRO{"Busca", "Giro da busca (%)", "vel_giro", 80, 0, 100};
+    static inline Parametro VEL_ATAQUE_MAX{"Ataque", "Ataque (%)", "vel_ataque", 100, 0, 100};
 
     void busca(bool viuEsq, bool viuDir);
     void buscaPinball(bool viuEsq, bool viuDir);

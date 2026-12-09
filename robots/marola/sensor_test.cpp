@@ -15,6 +15,7 @@
 */
 
 #include "LDR.hpp"
+#include "ParametrosNvs.hpp"
 #include "QRE1113.hpp"
 #include "robot.hpp"
 #include <Arduino.h>
@@ -25,8 +26,8 @@ static constexpr int LINHAS_POR_CABECALHO = 20;
 static LDR ldrEsq(Config::PIN_LDR_ESQ);
 static LDR ldrDir(Config::PIN_LDR_DIR);
 static LDR ldrFrontal(Config::PIN_LDR_FRONT);
-static QRE1113 linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ);
-static QRE1113 linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR);
+static QRE1113 linhaEsq(Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ.referencia());
+static QRE1113 linhaDir(Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR.referencia());
 
 static int linhasImpressas = 0;
 
@@ -45,6 +46,9 @@ void setup() {
     digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
 
     Serial.begin(115200);
+    // Antes de tudo que usa número de ajuste: o que foi salvo pelo site vale
+    // mais que o padrão do código.
+    ParametrosNvs::carregar();
     delay(500);
 
     Serial.println();
@@ -64,8 +68,8 @@ void setup() {
     Serial.println("\n-- QRE1113 (linha, analogico) --");
     linhaEsq.init();
     linhaDir.init();
-    Serial.printf("  Linha Esq   pino %d  threshold %u\n", Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ);
-    Serial.printf("  Linha Dir   pino %d  threshold %u\n", Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR);
+    Serial.printf("  Linha Esq   pino %d  threshold %d\n", Config::PIN_LINHA_ESQ, Config::LINHA_THRESHOLD_ESQ.valor());
+    Serial.printf("  Linha Dir   pino %d  threshold %d\n", Config::PIN_LINHA_DIR, Config::LINHA_THRESHOLD_DIR.valor());
 
     Serial.println("\nLDR e Linha: valor ADC bruto (0-4095).");
     imprimirCabecalho();

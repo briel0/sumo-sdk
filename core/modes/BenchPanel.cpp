@@ -1,26 +1,39 @@
 #include "BenchPanel.hpp"
+#include "Parametros.hpp"
 #include <Arduino.h>
 
 // getSensorStatusJSON() é caro (heap e I2C bloqueante): o painel não precisa
 // de mais que ~7 leituras por segundo (ver docs/decisoes.md).
 static constexpr unsigned long INTERVALO_READOUT_MS = 150;
 
+// Velocidade do TESTE MOTORES, ajustável pelo site (aba AJUSTES). Também é o
+// jeito mais rápido de conferir que os ajustes chegam no robô: com o teste
+// rodando, mude o valor e as rodas mudam na volta seguinte.
+Parametro VEL_TESTE_MOTOR{"Bancada", "Velocidade do teste de motores (%)", "bench_vel", 100, 0, 100};
+
 // Frente, ré, pivô pra direita, pivô pra esquerda — nessa ordem pra separar
 // os dois defeitos que POLARIDADE MOTORES corrige: os dois primeiros passos
 // mostram motor invertido (gira ao contrário do comandado); os dois últimos
-// mostram lado trocado (pivota pro lado errado). Tudo a 100 PWM (potência
-// máxima deixa a inversão mais óbvia) e por bem pouco tempo, já que 100 PWM
-// desloca rápido o robô numa bancada.
-static const MotionSequence MACRO_TESTE_MOTOR = MACRO(
-    {100, 100, 150},   // frente
-    {0, 0, 300},
-    {-100, -100, 150}, // ré
-    {0, 0, 300},
-    {100, -100, 150},  // pivô pra direita
-    {0, 0, 300},
-    {-100, 100, 150},  // pivô pra esquerda
-    {0, 0, 300}
-);
+// mostram lado trocado (pivota pro lado errado). Por bem pouco tempo, porque a
+// 100% (o padrão, que deixa a inversão mais óbvia) o robô desloca rápido numa
+// bancada. Montado a cada volta, com a velocidade da hora.
+static MotionSequence montarTesteMotor(MotionStep (&passos)[8]) {
+    const int v = VEL_TESTE_MOTOR;
+    const MotionStep sequencia[8] = {
+        {v, v, 150, false},   // frente
+        {0, 0, 300, false},
+        {-v, -v, 150, false}, // ré
+        {0, 0, 300, false},
+        {v, -v, 150, false},  // pivô pra direita
+        {0, 0, 300, false},
+        {-v, v, 150, false},  // pivô pra esquerda
+        {0, 0, 300, false},
+    };
+    for(int i = 0; i < 8; i++) {
+        passos[i] = sequencia[i];
+    }
+    return {passos, 8};
+}
 
 void BenchPanel::begin() {
     _server.setMacroTestCallback([this](MotionSequence seq) {
@@ -80,7 +93,7 @@ void BenchPanel::runMotionTests() {
             _player.update(_drive);
         }
         else {
-            _player.play(MACRO_TESTE_MOTOR);
+            _player.play(montarTesteMotor(_passosTesteMotor));
         }
     }
     else if(_testingMacro) {

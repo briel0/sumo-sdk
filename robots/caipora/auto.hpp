@@ -2,6 +2,7 @@
 #include "CombatStrategy.hpp"
 #include "LDR.hpp"
 #include "MotionPlayer.hpp"
+#include "Parametros.hpp"
 #include "RobotTypes.hpp"
 #include "ToFSensor.hpp"
 
@@ -64,13 +65,14 @@ class CaiporaAuto : public CombatStrategy {
     // JS40F frontal — abaixo do limiar (algo bloqueando a luz de cima) é alvo na
     // cara, ataca com tudo.
     static constexpr uint16_t LIMIAR_BUSCA_MM = 250;
-    static constexpr uint16_t LIMIAR_LDR = 300;
+    static inline Parametro LIMIAR_LDR{"Sensores", "Limiar do LDR (ADC)", "ldr", 300, 0, 4095};
     static constexpr int VEL_BUSCA_CUIDADOSA = 40;
-    static constexpr int VEL_ATAQUE = 100;
+    static inline Parametro VEL_ATAQUE{"Ataque", "Ataque (%)", "vel_ataque", 100, 0, 100};
 
     // Espaçamento entre leituras dos VL. readRangeContinuousMillimeters() gira no
     // I2C até sair amostra nova — ler os quatro todo frame prenderia o loop.
-    static constexpr unsigned long INTERVALO_TOF_MS = 25;
+    static inline Parametro INTERVALO_TOF_MS{"Sensores", "Intervalo entre leituras dos VL (ms)", "tof_ms", 25, 21,
+                                             1000};
     unsigned long _ultimaLeituraToF = 0;
 
     // Última distância raw (mm) de cada VL. SEM_LEITURA_MM enquanto não leu ou
@@ -83,7 +85,7 @@ class CaiporaAuto : public CombatStrategy {
 
     // Sem alvo a vista: a DEFENSIVA fica parada esperando (0), a OFENSIVA
     // avanca reto nessa velocidade. Escolhido no configure().
-    static constexpr int VEL_OFENSIVA = 50;
+    static inline Parametro VEL_OFENSIVA{"Busca", "Avanco sem alvo nas ofensivas (%)", "vel_ofensiva", 50, 0, 100};
     int _velSemAlvo = 0;
 
     // Mesmo esquema do ArruelaAuto: o configure() escolhe a função uma única vez

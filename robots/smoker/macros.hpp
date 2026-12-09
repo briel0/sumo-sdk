@@ -1,4 +1,5 @@
 #pragma once
+#include "Parametros.hpp"
 #include "RobotTypes.hpp"
 
 // Smoker — as macros e as aberturas que aparecem no site
@@ -8,8 +9,8 @@ namespace Config {
     // Distância até o adversário na largada, escolhida no site. Nenhuma macro
     // deste robô marca passos com `true` (scalesWithDistance), então 100% =
     // sem efeito. Ver o Marola para o uso de verdade.
-    static constexpr int DISTANCIA_PERTO_PCT = 100;
-    static constexpr int DISTANCIA_LONGE_PCT = 100;
+    inline Parametro DISTANCIA_PERTO_PCT{"Abertura", "Distancia perto (% do tempo)", "ab_perto", 100, 10, 300};
+    inline Parametro DISTANCIA_LONGE_PCT{"Abertura", "Distancia longe (% do tempo)", "ab_longe", 100, 10, 300};
 
     // -----------------------------------------------------------------------
     // ABERTURAS (saque cego). Cada uma tem um par ESQ/DIR, ligados na tabela

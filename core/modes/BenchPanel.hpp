@@ -45,6 +45,9 @@ class BenchPanel {
     // Escritos pela task do Bluedroid (callbacks), lidos no loop.
     bool _testingMacro = false;
     bool _testingMotor = false;
+    // Passos do TESTE MOTORES. O MotionPlayer guarda só o ponteiro, então os
+    // passos precisam viver aqui enquanto o teste toca.
+    MotionStep _passosTesteMotor[8];
     bool _testingSensor = false;
     bool _startMacroTest = false;
     bool _weaponCommandPending = false;

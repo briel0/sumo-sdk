@@ -19,9 +19,12 @@ class QRE1113 {
     @brief Constrói o sensor associado a um pino analógico.
     @param pin Pino analógico GPIO conectado à saída do QRE1113.
     @param threshold Valor ADC (0–4095) abaixo do qual a superfície é considerada branca
-                     (ver readRaw() pra calibrar por robô).
+                     (ver readRaw() pra calibrar por robô). Guardado por referência, não
+                     por cópia: o limiar é ajustável pelo site (Parametro), e o sensor
+                     precisa ver o valor atual, não o do momento da construção. Passe
+                     algo que viva o programa inteiro (LIMIAR.referencia()).
     */
-    explicit QRE1113(uint8_t pin, uint16_t threshold = 2800);
+    QRE1113(uint8_t pin, const int &threshold);
 
     /**
     @brief Configura o pino como entrada analógica.
@@ -41,5 +44,5 @@ class QRE1113 {
 
   private:
     uint8_t _pin;
-    uint16_t _threshold;
+    const int &_threshold;
 };

@@ -1,6 +1,7 @@
 #pragma once
 #include "CombatStrategy.hpp"
 #include "MotionPlayer.hpp"
+#include "Parametros.hpp"
 #include "RobotTypes.hpp"
 #include "hardware/sensors/LDR.hpp"
 #include "hardware/sensors/QRE1113.hpp"
@@ -61,11 +62,11 @@ class MarolaAuto : public CombatStrategy {
     // main_auto.cpp) — sem lógica de busca, fora a espera pra abrir a asa e a fuga
     // de borda pelos QRE1113 (MACRO_FUGA_LINHA_*, via _player). Os LDRs
     // continuam lidos só pro getSensorStatusJSON().
-    static constexpr int VEL_ATAQUE_MAX = 100;
+    static inline Parametro VEL_ATAQUE_MAX{"Ataque", "Avanco no combate (%)", "vel_ataque", 100, 0, 100};
 
     // BUSCA_LINHA: avanca devagar o tempo todo, deixando a fuga de borda
     // decidir pra onde ir. A asa abre igual ao ASA_DELAY_100.
-    static constexpr int VEL_BUSCA_LINHA = 55;
+    static inline Parametro VEL_BUSCA_LINHA{"Busca", "Avanco da busca de linha (%)", "vel_linha", 55, 0, 100};
 
     // Velocidade do avanco reto, escolhida no configure() conforme a busca.
     int _velAvanco = VEL_ATAQUE_MAX;
@@ -73,7 +74,7 @@ class MarolaAuto : public CombatStrategy {
     // BUSCA_LINHA_FRENTAO: igual a BUSCA_LINHA, mas passado esse tempo desde a
     // entrada em combate o avanco sobe pra VEL_ATAQUE_MAX. A fuga de borda
     // continua valendo depois disso.
-    static constexpr unsigned long FRENTAO_APOS_MS = 3000;
+    static inline Parametro FRENTAO_APOS_MS{"Busca", "Frentao depois de (ms)", "frentao_ms", 3000, 0, 20000};
 
     // Liga o comportamento acima; so a BUSCA_LINHA_FRENTAO deixa em true.
     bool _frentaoAposTempo = false;

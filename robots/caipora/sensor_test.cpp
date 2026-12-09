@@ -15,6 +15,7 @@
 */
 
 #include "LDR.hpp"
+#include "ParametrosNvs.hpp"
 #include "ToFSensor.hpp"
 #include "auto.hpp"
 #include <Arduino.h>
@@ -95,6 +96,9 @@ static void imprimirCabecalho() {
 
 void setup() {
     Serial.begin(115200);
+    // Antes de tudo que usa número de ajuste: o que foi salvo pelo site vale
+    // mais que o padrão do código.
+    ParametrosNvs::carregar();
     delay(500);
 
     Serial.println();

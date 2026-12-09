@@ -1,4 +1,5 @@
 #pragma once
+#include "Parametros.hpp"
 #include "RobotTypes.hpp"
 
 // Marola — as macros e as aberturas que aparecem no site
@@ -9,8 +10,8 @@ namespace Config {
     // (em %) multiplica só o tempo dos passos marcados com `true` no fim —
     // {esq, dir, ms, true} —, que são os avanços e rés; giros e paradas ficam
     // no tempo fixo. MÉDIO é sempre 100%. Aplicado pelo AutoMode na largada.
-    static constexpr int DISTANCIA_PERTO_PCT = 70;
-    static constexpr int DISTANCIA_LONGE_PCT = 160;
+    inline Parametro DISTANCIA_PERTO_PCT{"Abertura", "Distancia perto (% do tempo)", "ab_perto", 70, 10, 300};
+    inline Parametro DISTANCIA_LONGE_PCT{"Abertura", "Distancia longe (% do tempo)", "ab_longe", 160, 10, 300};
 
     static const MotionSequence MACRO_FRENTAO = MACRO(
         {100, 100, 300, true});
