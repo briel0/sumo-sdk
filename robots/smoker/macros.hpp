@@ -1,8 +1,8 @@
 #pragma once
 #include "RobotTypes.hpp"
 
-// Smoker — a tática: aberturas, tabelas indexadas pelo id do site e o
-// perfil que o painel lê.
+// Smoker — as macros e as aberturas que aparecem no site
+// (ABERTURAS, no fim do arquivo).
 namespace Config {
 
     // Distância até o adversário na largada, escolhida no site. Nenhuma macro
@@ -12,8 +12,8 @@ namespace Config {
     static constexpr int DISTANCIA_LONGE_PCT = 100;
 
     // -----------------------------------------------------------------------
-    // ABERTURAS (saque cego). Cada uma tem um par ESQ/DIR indexado pelo mesmo id
-    // nas TABELA_MACROS_* la embaixo: o AutoMode toca a DIR quando o piloto marca
+    // ABERTURAS (saque cego). Cada uma tem um par ESQ/DIR, ligados na tabela
+    // ABERTURAS lá embaixo: o AutoMode toca a DIR quando o piloto marca
     // "DIREITA" na HUD, e a ESQ em qualquer outro caso.
     // Formato do passo: {velocidade esquerda, velocidade direita, duracao em ms}.
     // -----------------------------------------------------------------------
@@ -151,52 +151,22 @@ namespace Config {
         {-100, 100, 180}   // Gira pra esquerda pra fugir
     );
 
-    static constexpr const char *UI_PROFILE_JSON = R"({
-        "robot_name": "Smoker",
-        "macros": [
-            {"id": 0, "name": "FRENTÃO"},
-            {"id": 1, "name": "FRENTINHO"},
-            {"id": 2, "name": "SEM SAQUE"}
-        ],
-        "searches": [
-            {"id": 1, "name": "BUSCA PADRAO"},
-            {"id": 2, "name": "BUSCA IR"},
-            {"id": 3, "name": "BUSCA PINBALL"}
-        ],
-        "has_weapons": true
-    })";
-
-    // As duas tabelas andam juntas pelo mesmo id da UI e precisam ter o mesmo
-    // tamanho (tem um static_assert no AutoMode.cpp cobrando isso). As aberturas
-    // sem lado — FRENTÃO, FRENTINHO e SEM SAQUE — repetem nas duas.
-    //
-    // Só FRENTÃO, FRENTINHO e SEM SAQUE estão ligadas — as demais entradas (e
-    // suas MotionSequence lá em cima) ficam comentadas pra religar rápido
-    // depois. Ao religar, o id na tabela tem que bater com o do UI_PROFILE_JSON.
-    static const MotionSequence *const TABELA_MACROS_ESQ[] = {
-        &ABERTURA_FRENTAO,   // 0 - FRENTÃO
-        &ABERTURA_FRENTINHO, // 1 - FRENTINHO
-        &MACRO_SEM_SAQUE,    // 2 - SEM SAQUE
-        // &CURVA_ESQ,          // 3 - CURVA
-        // &CURVAO_ESQ,         // 4 - CURVÃO
-        // &EM_V_ESQ,           // 5 - EM V
-        // &VZINHO_ESQ,         // 6 - VZINHO
-        // &VZAO_ESQ,           // 7 - VZÃO
-        // &RECUO_LADO_ESQ,     // 8 - RECUO
-        // &DESEMPATE_LADO_ESQ, // 9 - DESEMPATE
-    };
-
-    static const MotionSequence *const TABELA_MACROS_DIR[] = {
-        &ABERTURA_FRENTAO,   // 0 - FRENTÃO
-        &ABERTURA_FRENTINHO, // 1 - FRENTINHO
-        &MACRO_SEM_SAQUE,    // 2 - SEM SAQUE
-        // &CURVA_DIR,          // 3 - CURVA
-        // &CURVAO_DIR,         // 4 - CURVÃO
-        // &EM_V_DIR,           // 5 - EM V
-        // &VZINHO_DIR,         // 6 - VZINHO
-        // &VZAO_DIR,           // 7 - VZÃO
-        // &RECUO_LADO_DIR,     // 8 - RECUO
-        // &DESEMPATE_LADO_DIR, // 9 - DESEMPATE
+    // Aberturas que aparecem no site, na ordem do site. Uma linha por abertura:
+    // nome no site, macro do lado esquerdo, macro do lado direito. Abertura sem
+    // lado repete a mesma macro nas duas colunas. Para adicionar uma, crie a
+    // macro aqui em cima e acrescente uma linha.
+    // As linhas comentadas são aberturas desligadas: para religar, tire o //.
+    static const Abertura ABERTURAS[] = {
+        {"FRENTÃO", ABERTURA_FRENTAO, ABERTURA_FRENTAO},
+        {"FRENTINHO", ABERTURA_FRENTINHO, ABERTURA_FRENTINHO},
+        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+        // {"CURVA", CURVA_ESQ, CURVA_DIR},
+        // {"CURVÃO", CURVAO_ESQ, CURVAO_DIR},
+        // {"EM V", EM_V_ESQ, EM_V_DIR},
+        // {"VZINHO", VZINHO_ESQ, VZINHO_DIR},
+        // {"VZÃO", VZAO_ESQ, VZAO_DIR},
+        // {"RECUO", RECUO_LADO_ESQ, RECUO_LADO_DIR},
+        // {"DESEMPATE", DESEMPATE_LADO_ESQ, DESEMPATE_LADO_DIR},
     };
 
 }

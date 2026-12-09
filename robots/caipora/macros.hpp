@@ -1,8 +1,8 @@
 #pragma once
 #include "RobotTypes.hpp"
 
-// Caipora — a tática: aberturas, tabelas indexadas pelo id do site e o
-// perfil que o painel lê.
+// Caipora — as macros e as aberturas que aparecem no site
+// (ABERTURAS, no fim do arquivo).
 namespace Config {
 
     // Distância até o adversário na largada, escolhida no site. Nenhuma macro
@@ -18,16 +18,14 @@ namespace Config {
     // Macro vazia: o MotionPlayer pula o saque cego e o robo cai direto no combate.
     static const MotionSequence MACRO_SEM_SAQUE = {nullptr, 0};
 
-    // Formato compacto, sem espaço nenhum: em "macros" o id é a posição na lista
-    // (a mesma das TABELA_MACROS_*), e em "searches" cada item é [id, nome].
-    static constexpr const char *UI_PROFILE_JSON =
-        R"({"robot_name":"Caipora",)"
-        R"("macros":["FRENTÃO","DIAGONAL","SEM SAQUE"],)"
-        R"("searches":[[2,"RÁPIDA DEFENSIVA"],[3,"LENTA DEFENSIVA"],[4,"RÁPIDA OFENSIVA"],[5,"LENTA OFENSIVA"]],)"
-        R"("has_weapons":true})";
-
-    static const MotionSequence *const TABELA_MACROS_ESQ[] = {&MACRO_FRENTAO, &MACRO_DIAGONAL, &MACRO_SEM_SAQUE};
-
-    static const MotionSequence *const TABELA_MACROS_DIR[] = {&MACRO_FRENTAO, &MACRO_DIAGONAL, &MACRO_SEM_SAQUE};
+    // Aberturas que aparecem no site, na ordem do site. Uma linha por abertura:
+    // nome no site, macro do lado esquerdo, macro do lado direito. Abertura sem
+    // lado repete a mesma macro nas duas colunas. Para adicionar uma, crie a
+    // macro aqui em cima e acrescente uma linha.
+    static const Abertura ABERTURAS[] = {
+        {"FRENTÃO", MACRO_FRENTAO, MACRO_FRENTAO},
+        {"DIAGONAL", MACRO_DIAGONAL, MACRO_DIAGONAL},
+        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+    };
 
 }

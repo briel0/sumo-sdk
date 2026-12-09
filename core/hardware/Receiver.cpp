@@ -82,6 +82,8 @@ void Receiver::updateButtons() {
     uint8_t currentDpad = _controller->dpad();
     _dpadUp = (currentDpad & DPAD_UP) && !(_lastDpad & DPAD_UP);
     _dpadDown = (currentDpad & DPAD_DOWN) && !(_lastDpad & DPAD_DOWN);
+    _dpadLeft = (currentDpad & DPAD_LEFT) && !(_lastDpad & DPAD_LEFT);
+    _dpadRight = (currentDpad & DPAD_RIGHT) && !(_lastDpad & DPAD_RIGHT);
     _lastDpad = currentDpad;
 
     uint16_t currentBtns = _controller->buttons();
@@ -105,6 +107,14 @@ void Receiver::updateButtons() {
     _r3 = currentR3 && !_lastR3;
     _lastR3 = currentR3;
 
+    bool currentL1 = currentBtns & BUTTON_SHOULDER_L;
+    _l1 = currentL1 && !_lastL1;
+    _lastL1 = currentL1;
+
+    bool currentR1 = currentBtns & BUTTON_SHOULDER_R;
+    _r1 = currentR1 && !_lastR1;
+    _lastR1 = currentR1;
+
     // miscStart() lê MISC_BUTTON_START (Start/Options/+), um bitmask
     // separado de buttons() — não dá pra pegar via currentBtns acima.
     _start = _controller->miscStart();
@@ -123,12 +133,19 @@ void Receiver::applyFailsafe() {
 
     _dpadUp = false;
     _dpadDown = false;
+    _dpadLeft = false;
+    _dpadRight = false;
     _circle = false;
     _square = false;
     _triangle = false;
 
     _lastR3 = false;
     _r3 = false;
+
+    _lastL1 = false;
+    _l1 = false;
+    _lastR1 = false;
+    _r1 = false;
 
     _start = false;
 }

@@ -1,8 +1,8 @@
 #pragma once
 #include "RobotTypes.hpp"
 
-// Marola — a tática: aberturas, tabelas indexadas pelo id do site e o
-// perfil que o painel lê.
+// Marola — as macros e as aberturas que aparecem no site
+// (ABERTURAS, no fim do arquivo).
 namespace Config {
 
     // Distância até o adversário na largada, escolhida no site. O coeficiente
@@ -198,52 +198,26 @@ namespace Config {
     static const MotionSequence MACRO_GIRO_INICIAL_DIREITA = MACRO(
         {100, -100, 35});
 
-    // Formato compacto, sem espaço nenhum: em "macros" o id é a posição na lista
-    // (a mesma das TABELA_MACROS_*), e em "searches" cada item é [id, nome].
-    static constexpr const char *UI_PROFILE_JSON =
-        R"({"robot_name":"Marola",)"
-        R"("macros":["FRENTAO","SEM SAQUE","CURVAO","FRENTAO PROGRESSIVO","FRENTAO BOLADO","ESPERA",)"
-        R"("COSTAS RETO","COSTAS","CURVA LEVE","CURVA PESADA","DIAGONAL","V","AQUELE LA","GIRO 45","DESEMPATE"],)"
-        R"("searches":[[1,"ASA 100MS"],[2,"ASA 500MS"],[3,"ASA 100MS + GIRO"],[4,"BUSCA SENSOR DE LINHA"],)"
-        R"([5,"BUSCA SENSOR DE LINHA + FRENTAO"]],)"
-        R"("has_weapons":true})";
-
-    // As duas tabelas andam juntas: a posição é o id que o site manda, na mesma
-    // ordem do "macros" do UI_PROFILE_JSON. As aberturas sem lado repetem nas duas.
-    static const MotionSequence *const TABELA_MACROS_ESQ[] = {
-        &MACRO_FRENTAO,               // 0 - FRENTAO
-        &MACRO_SEM_SAQUE,             // 1 - SEM SAQUE
-        &MACRO_CURVAO_ESQUERDA,       // 2 - CURVAO
-        &MACRO_FRENTAO_PROGRESSIVO,   // 3 - FRENTAO PROGRESSIVO
-        &MACRO_FRENTAO_BOLADO,        // 4 - FRENTAO BOLADO
-        &MACRO_ESPERA,                // 5 - ESPERA
-        &MACRO_COSTAS_RETO,           // 6 - COSTAS RETO
-        &MACRO_COSTAS_ESQUERDA,       // 7 - COSTAS
-        &MACRO_CURVA_LEVE_ESQUERDA,   // 8 - CURVA LEVE
-        &MACRO_CURVA_PESADA_ESQUERDA, // 9 - CURVA PESADA
-        &MACRO_DIAGONAL_ESQUERDA,     // 10 - DIAGONAL
-        &MACRO_V_ESQUERDA,            // 11 - V
-        &MACRO_AQUELE_LA_ESQUERDA,    // 12 - AQUELE LA
-        &MACRO_GIRO_45_ESQUERDA,      // 13 - GIRO 45
-        &MACRO_DESEMPATE_ESQUERDA,    // 14 - DESEMPATE
-    };
-
-    static const MotionSequence *const TABELA_MACROS_DIR[] = {
-        &MACRO_FRENTAO,              // 0 - FRENTAO
-        &MACRO_SEM_SAQUE,            // 1 - SEM SAQUE
-        &MACRO_CURVAO_DIREITA,       // 2 - CURVAO
-        &MACRO_FRENTAO_PROGRESSIVO,  // 3 - FRENTAO PROGRESSIVO
-        &MACRO_FRENTAO_BOLADO,       // 4 - FRENTAO BOLADO
-        &MACRO_ESPERA,               // 5 - ESPERA
-        &MACRO_COSTAS_RETO,          // 6 - COSTAS RETO
-        &MACRO_COSTAS_DIREITA,       // 7 - COSTAS
-        &MACRO_CURVA_LEVE_DIREITA,   // 8 - CURVA LEVE
-        &MACRO_CURVA_PESADA_DIREITA, // 9 - CURVA PESADA
-        &MACRO_DIAGONAL_DIREITA,     // 10 - DIAGONAL
-        &MACRO_V_DIREITA,            // 11 - V
-        &MACRO_AQUELE_LA_DIREITA,    // 12 - AQUELE LA
-        &MACRO_GIRO_45_DIREITA,      // 13 - GIRO 45
-        &MACRO_DESEMPATE_DIREITA,    // 14 - DESEMPATE
+    // Aberturas que aparecem no site, na ordem do site. Uma linha por abertura:
+    // nome no site, macro do lado esquerdo, macro do lado direito. Abertura sem
+    // lado repete a mesma macro nas duas colunas. Para adicionar uma, crie a
+    // macro aqui em cima e acrescente uma linha.
+    static const Abertura ABERTURAS[] = {
+        {"FRENTAO", MACRO_FRENTAO, MACRO_FRENTAO},
+        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+        {"CURVAO", MACRO_CURVAO_ESQUERDA, MACRO_CURVAO_DIREITA},
+        {"FRENTAO PROGRESSIVO", MACRO_FRENTAO_PROGRESSIVO, MACRO_FRENTAO_PROGRESSIVO},
+        {"FRENTAO BOLADO", MACRO_FRENTAO_BOLADO, MACRO_FRENTAO_BOLADO},
+        {"ESPERA", MACRO_ESPERA, MACRO_ESPERA},
+        {"COSTAS RETO", MACRO_COSTAS_RETO, MACRO_COSTAS_RETO},
+        {"COSTAS", MACRO_COSTAS_ESQUERDA, MACRO_COSTAS_DIREITA},
+        {"CURVA LEVE", MACRO_CURVA_LEVE_ESQUERDA, MACRO_CURVA_LEVE_DIREITA},
+        {"CURVA PESADA", MACRO_CURVA_PESADA_ESQUERDA, MACRO_CURVA_PESADA_DIREITA},
+        {"DIAGONAL", MACRO_DIAGONAL_ESQUERDA, MACRO_DIAGONAL_DIREITA},
+        {"V", MACRO_V_ESQUERDA, MACRO_V_DIREITA},
+        {"AQUELE LA", MACRO_AQUELE_LA_ESQUERDA, MACRO_AQUELE_LA_DIREITA},
+        {"GIRO 45", MACRO_GIRO_45_ESQUERDA, MACRO_GIRO_45_DIREITA},
+        {"DESEMPATE", MACRO_DESEMPATE_ESQUERDA, MACRO_DESEMPATE_DIREITA},
     };
 
 }

@@ -41,6 +41,49 @@ void RCMode::handleWeapons(int throttle, int steer) {
     }
 }
 
+// Num robô com arma, bola, setas pra cima e pra baixo e R3 já controlam a
+// arma. Uma macro nesses botões dispararia junto com a arma, então isso não
+// compila: o erro aparece no build com a mensagem abaixo.
+static constexpr bool isWeaponButton(Botao botao) {
+    return botao == Botao::Bola || botao == Botao::SetaCima || botao == Botao::SetaBaixo || botao == Botao::R3;
+}
+
+static constexpr bool hasMacroOnWeaponButton(const BotaoMacro *table, size_t count) {
+    return count > 0 && ((isWeaponButton(table->botao) && &table->macro != &SEM_MACRO) ||
+                         hasMacroOnWeaponButton(table + 1, count - 1));
+}
+
+static_assert(Config::NUM_SERVOS == 0 ||
+                  !hasMacroOnWeaponButton(Config::RC_MACROS, sizeof(Config::RC_MACROS) / sizeof(Config::RC_MACROS[0])),
+              "Este robo tem arma: Bola, SetaCima, SetaBaixo e R3 controlam a arma no RC. No rc.hpp dele, deixe esses "
+              "botoes com SEM_MACRO.");
+
+bool RCMode::pressed(Botao botao) const {
+    switch(botao) {
+        case Botao::Quadrado:
+            return _receiver.square();
+        case Botao::Triangulo:
+            return _receiver.triangle();
+        case Botao::Bola:
+            return _receiver.circle();
+        case Botao::L1:
+            return _receiver.l1();
+        case Botao::R1:
+            return _receiver.r1();
+        case Botao::SetaEsquerda:
+            return _receiver.dpadLeft();
+        case Botao::SetaDireita:
+            return _receiver.dpadRight();
+        case Botao::SetaCima:
+            return _receiver.dpadUp();
+        case Botao::SetaBaixo:
+            return _receiver.dpadDown();
+        case Botao::R3:
+            return _receiver.r3();
+    }
+    return false;
+}
+
 void RCMode::handleMacros() {
     auto triggerMacro = [&](const MotionSequence &seq) {
         if(!_autoDisarmLocked) {
@@ -49,17 +92,13 @@ void RCMode::handleMacros() {
         _macroPlayer.play(seq);
     };
 
-    // CONFIGURE AS MACROS AQUI!!!
-    int numMacros = sizeof(Config::TABELA_MACROS_ESQ) / sizeof(Config::TABELA_MACROS_ESQ[0]);
-
-    if(_receiver.square()) {
-        if(numMacros > 1)
-            triggerMacro(*Config::TABELA_MACROS_ESQ[1]);
-    }
-
-    else if(_receiver.triangle()) {
-        if(numMacros > 1)
-            triggerMacro(*Config::TABELA_MACROS_DIR[1]);
+    // Qual macro cada botão dispara é do robô: RC_MACROS, no rc.hpp dele.
+    // Botão com macro vazia (SEM_MACRO) não faz nada, nem abre a arma.
+    for(const BotaoMacro &item : Config::RC_MACROS) {
+        if(item.macro.numSteps > 0 && pressed(item.botao)) {
+            triggerMacro(item.macro);
+            break;
+        }
     }
 
     if(_macroPlayer.isPlaying()) {
@@ -105,14 +144,17 @@ void RCMode::run() {
 
     int throttle = _receiver.rightTrigger() - _receiver.leftTrigger();
 
-    // Só pra saber se o piloto está andando (auto-desarme); quem move é o mixBriga().
+    // Só pra saber se o piloto está andando (auto-desarme); quem move é o fim do run().
     if(_receiver.crossHeld()) {
         throttle = 100;
     }
 
     int steer = _receiver.leftStickX();
 
-    handleWeapons(throttle, steer);
+    // Sem arma, bola, setas pra cima e pra baixo e R3 ficam livres para macro.
+    if(Config::NUM_SERVOS > 0) {
+        handleWeapons(throttle, steer);
+    }
 
     handleMacros();
 
@@ -126,53 +168,39 @@ void RCMode::run() {
         return;
     }
 
-    mixBriga(_receiver.rightTrigger(), _receiver.leftTrigger(), steer);
-}
-
-// Mistura igual à do Briga. Sem gatilho, o stick gira parado. Com gatilho, o
-// stick só ATENUA a roda de dentro da curva, sem nunca inverter ela: com
-// throttle ± steer, gatilho parcial e stick forte faziam a roda de dentro dar
-// ré e o robô pivotar em vez de curvar. Se os dois gatilhos estão apertados,
-// vale o da frente.
-void RCMode::mixBriga(int forward, int reverse, int stick) {
-    int left = 0;
-    int right = 0;
-
+    // Gatilhos andam, stick vira. Parado, o stick gira o robô no lugar.
+    const int forward = _receiver.rightTrigger();
+    const int reverse = _receiver.leftTrigger();
     if(forward == 0 && reverse == 0) {
-        const int pivot = abs(stick) * Config::RC_PIVOT_LIMIT_PCT / 100;
-        if(stick < 0) {
-            left = -pivot;
-            right = pivot;
-        }
-        else if(stick > 0) {
-            left = pivot;
-            right = -pivot;
-        }
-        _drive.setSpeed(left, right);
+        const int pivot = steer * Config::RC_PIVOT_LIMIT_PCT / 100;
+        _drive.setSpeed(pivot, -pivot);
         return;
     }
 
+    // Andando, o stick só freia a roda de dentro da curva, sem nunca inverter
+    // ela: com throttle ± steer, gatilho leve e stick forte faziam a roda de
+    // dentro dar ré e o robô pivotar em vez de curvar (modelo do RC do Briga).
+    // Com os dois gatilhos, vale o da frente. Cada roda tem um ajuste por
+    // sentido (rc.hpp), para o robô andar reto com motores desiguais.
+    int left = 0;
+    int right = 0;
     if(forward > 0) {
-        left = forward * Config::MAX_THROTTLE / 100;
-        right = left;
+        const int speed = forward * Config::MAX_THROTTLE / 100;
+        left = speed * Config::RC_TRIM_LEFT_FORWARD_PCT / 100;
+        right = speed * Config::RC_TRIM_RIGHT_FORWARD_PCT / 100;
     }
     else {
-        const int speed = reverse * Config::MAX_THROTTLE / 100;
-        left = -speed;
-        right = -speed * Config::RC_REVERSE_RIGHT_PCT / 100;
+        const int speed = -reverse * Config::MAX_THROTTLE / 100;
+        left = speed * Config::RC_TRIM_LEFT_REVERSE_PCT / 100;
+        right = speed * Config::RC_TRIM_RIGHT_REVERSE_PCT / 100;
     }
-
-    // Roda de dentro: pra frente é a do lado do stick; de ré, a do lado oposto.
-    const int innerPct = 100 - abs(stick) * Config::RC_TURN_ATTENUATION_PCT / 100;
-    const bool innerIsLeft = (stick < 0) == (forward > 0);
-    if(stick != 0) {
-        if(innerIsLeft) {
-            left = left * innerPct / 100;
-        }
-        else {
-            right = right * innerPct / 100;
-        }
+    const int innerPct = 100 - abs(steer) * Config::RC_TURN_ATTENUATION_PCT / 100;
+    // Roda de dentro: andando pra frente, a do lado do stick; de ré, a do outro.
+    if((steer < 0) == (forward > 0)) {
+        left = left * innerPct / 100;
     }
-
+    else {
+        right = right * innerPct / 100;
+    }
     _drive.setSpeed(left, right);
 }

@@ -6,6 +6,27 @@
 #include "RobotTypes.hpp"
 #include "ToFSensor.hpp"
 
+// Ids de busca que chegam do site (AutoStrategy::busca).
+enum Busca : int {
+    BUSCA_PADRAO = 1,
+    BUSCA_LENTA = 2,
+    BUSCA_TOF = 3,
+    BUSCA_GATO_PRETO = 4,
+    BUSCA_BALA_TENSA = 5,
+    BUSCA_PINBALL = 6,
+    BUSCA_PINBALL_ASA = 7,
+};
+
+// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
+// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
+// auto.cpp e acrescente uma linha aqui.
+static constexpr OpcaoBusca BUSCAS[] = {
+    {BUSCA_PADRAO, "BUSCA PADRÃO"},           {BUSCA_LENTA, "BUSCA LENTA"},
+    {BUSCA_TOF, "BUSCA POR DISTÂNCIA"},       {BUSCA_GATO_PRETO, "BUSCA GATO PRETO"},
+    {BUSCA_BALA_TENSA, "BUSCA BALA TENSA"},   {BUSCA_PINBALL, "BUSCA PINBALL"},
+    {BUSCA_PINBALL_ASA, "BUSCA PINBALL ASA"},
+};
+
 class ArruelaAuto : public CombatStrategy {
   public:
     ArruelaAuto(Drive &drive, WeaponSystem &weapons);
@@ -31,17 +52,6 @@ class ArruelaAuto : public CombatStrategy {
     MotionPlayer _player;
 
     Direction _ultimoLado = Direction::Left;
-
-    // Ids de busca que chegam do site (AutoStrategy::busca).
-    enum Busca : int {
-        BUSCA_PADRAO = 1,
-        BUSCA_LENTA = 2,
-        BUSCA_TOF = 3,
-        BUSCA_GATO_PRETO = 4,
-        BUSCA_BALA_TENSA = 5,
-        BUSCA_PINBALL = 6,
-        BUSCA_PINBALL_ASA = 7,
-    };
 
     static constexpr int VEL_BUSCA_GIRO = 65;  // BUSCA PADRAO: varre rapido
     static constexpr int VEL_BUSCA_LENTA = 55; // BUSCA LENTA: demora em cima do alvo

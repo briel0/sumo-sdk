@@ -56,6 +56,10 @@ class BleConfigServer {
   private:
     class BLECharacteristic *_characteristic = nullptr;
 
+    // Perfil que o site lê (CMD_GET_PROFILE*), montado no begin() a partir
+    // do ABERTURAS e do BUSCAS do robô.
+    String _profileJson;
+
     std::function<void(MotionSequence)> _macroTestCallback = nullptr;
     std::function<void(bool)> _motorTestCallback = nullptr;
     std::function<void(bool)> _sensorTestCallback = nullptr;

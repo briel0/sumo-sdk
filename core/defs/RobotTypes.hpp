@@ -34,6 +34,46 @@ struct MotionSequence {
     int numSteps;
 };
 
+// Botões do controle que podem disparar uma macro no RC. Cada robô escolhe a
+// macro de cada um no RC_MACROS do seu rc.hpp. X (frentão), Start (polaridade)
+// e os gatilhos têm função fixa e não entram aqui. Bola, setas pra cima e pra
+// baixo e R3 controlam a arma: só ficam livres em robô sem arma.
+enum class Botao {
+    Quadrado,
+    Triangulo,
+    Bola,
+    L1,
+    R1,
+    SetaEsquerda,
+    SetaDireita,
+    SetaCima,
+    SetaBaixo,
+    R3,
+};
+
+// Macro de botão que não faz nada.
+static const MotionSequence SEM_MACRO = {nullptr, 0};
+
+// Uma abertura do site: o nome que aparece lá e a macro de cada lado. As
+// aberturas de cada robô ficam no ABERTURAS do macros.hpp dele.
+struct Abertura {
+    const char *nome;
+    const MotionSequence &esquerda;
+    const MotionSequence &direita;
+};
+
+// Uma busca do site: o id que chega em AutoStrategy::busca e o nome que
+// aparece lá. As buscas de cada robô ficam no BUSCAS do auto.hpp dele.
+struct OpcaoBusca {
+    int id;
+    const char *nome;
+};
+
+struct BotaoMacro {
+    Botao botao;
+    const MotionSequence &macro;
+};
+
 // Lado da abertura escolhido no site.
 enum class Lado {
     Nenhum,
@@ -51,8 +91,8 @@ enum class Distancia {
 // O pacote tático que o piloto manda pelo site. Quem converte os bytes do BLE
 // pra cá é o BleConfigServer.
 struct AutoStrategy {
-    int macro = 0;            // Índice em TABELA_MACROS_ESQ/DIR
-    Lado lado = Lado::Nenhum; // Nenhum toca a tabela da esquerda
+    int macro = 0;            // Posição em Config::ABERTURAS
+    Lado lado = Lado::Nenhum; // Nenhum toca a macro da esquerda
     int busca = 1;            // Id da busca; cada estratégia define os seus
     bool armar = false;       // Abre a arma na largada
     Distancia distancia = Distancia::Medio;

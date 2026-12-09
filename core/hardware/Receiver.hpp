@@ -34,6 +34,22 @@ class Receiver {
         return _dpadDown;
     }
 
+    bool dpadLeft() const {
+        return _dpadLeft;
+    }
+
+    bool dpadRight() const {
+        return _dpadRight;
+    }
+
+    bool l1() const {
+        return _l1;
+    }
+
+    bool r1() const {
+        return _r1;
+    }
+
     bool circle() const {
         return _circle;
     }
@@ -75,6 +91,10 @@ class Receiver {
 
     bool _dpadUp = false;
     bool _dpadDown = false;
+    bool _dpadLeft = false;
+    bool _dpadRight = false;
+    bool _l1 = false;
+    bool _r1 = false;
     bool _circle = false;
     bool _square = false;
     bool _triangle = false;
@@ -87,6 +107,8 @@ class Receiver {
 
     bool _r3 = false;
     bool _lastR3 = false;
+    bool _lastL1 = false;
+    bool _lastR1 = false;
 
     bool _start = false;
 
