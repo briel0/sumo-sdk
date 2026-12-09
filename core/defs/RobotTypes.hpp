@@ -34,6 +34,31 @@ struct MotionSequence {
     int numSteps;
 };
 
+// Botões do controle que podem disparar uma macro no RC. Cada robô escolhe a
+// macro de cada um no RC_MACROS do seu rc.hpp. X (frentão), Start (polaridade)
+// e os gatilhos têm função fixa e não entram aqui. Bola, setas pra cima e pra
+// baixo e R3 controlam a arma: só ficam livres em robô sem arma.
+enum class Botao {
+    Quadrado,
+    Triangulo,
+    Bola,
+    L1,
+    R1,
+    SetaEsquerda,
+    SetaDireita,
+    SetaCima,
+    SetaBaixo,
+    R3,
+};
+
+// Macro de botão que não faz nada.
+static const MotionSequence SEM_MACRO = {nullptr, 0};
+
+struct BotaoMacro {
+    Botao botao;
+    const MotionSequence &macro;
+};
+
 // Lado da abertura escolhido no site.
 enum class Lado {
     Nenhum,

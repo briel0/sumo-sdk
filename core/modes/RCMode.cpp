@@ -41,6 +41,49 @@ void RCMode::handleWeapons(int throttle, int steer) {
     }
 }
 
+// Num robô com arma, bola, setas pra cima e pra baixo e R3 já controlam a
+// arma. Uma macro nesses botões dispararia junto com a arma, então isso não
+// compila: o erro aparece no build com a mensagem abaixo.
+static constexpr bool isWeaponButton(Botao botao) {
+    return botao == Botao::Bola || botao == Botao::SetaCima || botao == Botao::SetaBaixo || botao == Botao::R3;
+}
+
+static constexpr bool hasMacroOnWeaponButton(const BotaoMacro *table, size_t count) {
+    return count > 0 && ((isWeaponButton(table->botao) && &table->macro != &SEM_MACRO) ||
+                         hasMacroOnWeaponButton(table + 1, count - 1));
+}
+
+static_assert(Config::NUM_SERVOS == 0 ||
+                  !hasMacroOnWeaponButton(Config::RC_MACROS, sizeof(Config::RC_MACROS) / sizeof(Config::RC_MACROS[0])),
+              "Este robo tem arma: Bola, SetaCima, SetaBaixo e R3 controlam a arma no RC. No rc.hpp dele, deixe esses "
+              "botoes com SEM_MACRO.");
+
+bool RCMode::pressed(Botao botao) const {
+    switch(botao) {
+        case Botao::Quadrado:
+            return _receiver.square();
+        case Botao::Triangulo:
+            return _receiver.triangle();
+        case Botao::Bola:
+            return _receiver.circle();
+        case Botao::L1:
+            return _receiver.l1();
+        case Botao::R1:
+            return _receiver.r1();
+        case Botao::SetaEsquerda:
+            return _receiver.dpadLeft();
+        case Botao::SetaDireita:
+            return _receiver.dpadRight();
+        case Botao::SetaCima:
+            return _receiver.dpadUp();
+        case Botao::SetaBaixo:
+            return _receiver.dpadDown();
+        case Botao::R3:
+            return _receiver.r3();
+    }
+    return false;
+}
+
 void RCMode::handleMacros() {
     auto triggerMacro = [&](const MotionSequence &seq) {
         if(!_autoDisarmLocked) {
@@ -49,17 +92,13 @@ void RCMode::handleMacros() {
         _macroPlayer.play(seq);
     };
 
-    // CONFIGURE AS MACROS AQUI!!!
-    int numMacros = sizeof(Config::TABELA_MACROS_ESQ) / sizeof(Config::TABELA_MACROS_ESQ[0]);
-
-    if(_receiver.square()) {
-        if(numMacros > 1)
-            triggerMacro(*Config::TABELA_MACROS_ESQ[1]);
-    }
-
-    else if(_receiver.triangle()) {
-        if(numMacros > 1)
-            triggerMacro(*Config::TABELA_MACROS_DIR[1]);
+    // Qual macro cada botão dispara é do robô: RC_MACROS, no rc.hpp dele.
+    // Botão com macro vazia (SEM_MACRO) não faz nada, nem abre a arma.
+    for(const BotaoMacro &item : Config::RC_MACROS) {
+        if(item.macro.numSteps > 0 && pressed(item.botao)) {
+            triggerMacro(item.macro);
+            break;
+        }
     }
 
     if(_macroPlayer.isPlaying()) {
@@ -112,7 +151,10 @@ void RCMode::run() {
 
     int steer = _receiver.leftStickX();
 
-    handleWeapons(throttle, steer);
+    // Sem arma, bola, setas pra cima e pra baixo e R3 ficam livres para macro.
+    if(Config::NUM_SERVOS > 0) {
+        handleWeapons(throttle, steer);
+    }
 
     handleMacros();
 

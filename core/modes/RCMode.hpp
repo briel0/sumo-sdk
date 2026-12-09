@@ -52,6 +52,9 @@ class RCMode {
 
     void handleMacros();
 
+    // O botão foi apertado agora (borda), lido do Receiver.
+    bool pressed(Botao botao) const;
+
     // Segurar Start por um tempo cicla a config de polaridade dos motores
     // sem precisar do site — ver .cpp.
     void handleMotorPolarity();

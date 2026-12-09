@@ -16,4 +16,21 @@ namespace Config {
     static constexpr int RC_TRIM_LEFT_REVERSE_PCT = 100;
     static constexpr int RC_TRIM_RIGHT_REVERSE_PCT = 100;
 
+    // Macro de cada botão do controle. Para trocar, escreva o nome de outra
+    // macro do macros.hpp. Para o botão não fazer nada, escreva SEM_MACRO.
+    // Este robô não tem arma, então bola, setas pra cima e pra baixo e R3
+    // também ficam livres.
+    static constexpr BotaoMacro RC_MACROS[] = {
+        {Botao::Quadrado, MACRO_CURVAO_ESQUERDA}, // quadrado (X no Xbox)
+        {Botao::Triangulo, MACRO_CURVAO_DIREITA}, // triângulo (Y no Xbox)
+        {Botao::Bola, SEM_MACRO},                 // bola (B no Xbox)
+        {Botao::L1, SEM_MACRO},                   // L1 (LB no Xbox)
+        {Botao::R1, SEM_MACRO},                   // R1 (RB no Xbox)
+        {Botao::SetaEsquerda, SEM_MACRO},         // seta esquerda
+        {Botao::SetaDireita, SEM_MACRO},          // seta direita
+        {Botao::SetaCima, SEM_MACRO},             // seta pra cima
+        {Botao::SetaBaixo, SEM_MACRO},            // seta pra baixo
+        {Botao::R3, SEM_MACRO},                   // R3 (apertar o analógico direito)
+    };
+
 }
