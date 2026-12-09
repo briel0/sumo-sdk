@@ -14,9 +14,9 @@
         pio run -e caipora_sensores -t upload && pio device monitor -b 115200
 */
 
-#include "CaiporaAuto.hpp"
 #include "LDR.hpp"
 #include "ToFSensor.hpp"
+#include "auto.hpp"
 #include <Arduino.h>
 #include <Wire.h>
 

@@ -87,3 +87,6 @@ class CaiporaAuto : public CombatStrategy {
     void buscaLenta(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
                     uint16_t leituraLateralDir, int leituraLdr);
 };
+
+// O main_auto.cpp cria a estratégia por este nome.
+using ActiveAuto = CaiporaAuto;

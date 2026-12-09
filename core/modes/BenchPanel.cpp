@@ -38,7 +38,7 @@ void BenchPanel::begin() {
     });
 
     // this é seguro de capturar: o painel e o _drive são globais (ver
-    // main.cpp), então nunca saem de escopo.
+    // main_auto.cpp), então nunca saem de escopo.
     _server.setMotorPolarityCallback([this]() {
         uint8_t idx = _drive.cyclePolarity();
         Serial.printf("[AUTO] Polaridade dos motores -> config #%u\n", idx);

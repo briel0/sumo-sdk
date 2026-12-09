@@ -4,6 +4,7 @@
 #include "IRreader.hpp"
 #include "StatusLED.hpp"
 #include "WeaponSystem.hpp"
+#include "auto.hpp"
 #include <Arduino.h>
 #include <Wire.h>
 

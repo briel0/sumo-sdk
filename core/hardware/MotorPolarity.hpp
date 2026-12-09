@@ -29,7 +29,7 @@ class MotorPolarity {
 
     // Abre a NVS (namespace "motorpol") e carrega o índice salvo. Precisa
     // rodar depois que o framework Arduino inicializou (ver comentário no
-    // .cpp sobre o main.cpp global Drive) — chame no começo do setup(), não
+    // .cpp sobre o Drive global dos main_*.cpp) — chame no começo do setup(), não
     // em construtor de objeto global.
     void init();
 

@@ -6,7 +6,7 @@
     aqui — o Marola usa so tres LDR (analogico) e dois QRE1113 (linha,
     analogico) — entao nao ha bring-up de I2C, so leitura direta dos pinos.
 
-    Os pinos vem do proprio Config:: (src/robots/marola/Hardware.hpp, o mesmo
+    Os pinos vem do proprio Config:: (robots/marola/robot.hpp, o mesmo
     arquivo que o firmware AUTO usa), entao o que este teste valida e o que o
     robo usa em combate — nao uma copia que envelhece sozinha.
 
@@ -14,9 +14,9 @@
         pio run -e marola_sensores -t upload && pio device monitor -b 115200
 */
 
-#include "Hardware.hpp"
 #include "LDR.hpp"
 #include "QRE1113.hpp"
+#include "robot.hpp"
 #include <Arduino.h>
 
 static constexpr unsigned long PERIODO_MS = 200;

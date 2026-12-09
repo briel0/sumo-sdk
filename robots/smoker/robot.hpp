@@ -4,16 +4,12 @@
 // Smoker — a máquina: pinos, motores, servos e sensores.
 namespace Config {
 
+    static constexpr const char *ROBOT_NAME = "Smoker";
+
     static constexpr int RIGHT_POS_PIN = 16;
     static constexpr int RIGHT_NEG_PIN = 17;
     static constexpr int LEFT_POS_PIN = 19;
     static constexpr int LEFT_NEG_PIN = 18;
-
-    static constexpr int MAX_THROTTLE = 90;
-    // Mistura do RC, igual à do Briga (ver RCMode::mixBriga()).
-    static constexpr int RC_PIVOT_LIMIT_PCT = 43;      // giro parado com o stick no fim (Briga: 110/255)
-    static constexpr int RC_TURN_ATTENUATION_PCT = 90; // quanto a roda de dentro perde com o stick no fim
-    static constexpr int RC_REVERSE_RIGHT_PCT = 100;   // roda direita na ré (Briga: 90, compensava o motor dele)
 
     static constexpr int NUM_SERVOS = 2;
 
@@ -29,7 +25,7 @@ namespace Config {
     static constexpr int IR_FRONT = 36;
 
     // Transistor na placa que liga a alimentação dos três JS40F. Precisa ir
-    // pra HIGH o mais cedo possível no boot (ver main.cpp e SensorTest.cpp)
+    // pra HIGH o mais cedo possível no boot (ver core/main_auto.cpp e sensor_test.cpp)
     // pra dar o máximo de tempo de estabilização antes de ler qualquer sensor.
     static constexpr int PIN_SENSOR_POWER = 25;
 

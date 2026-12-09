@@ -1,4 +1,4 @@
-#include "MarolaAuto.hpp"
+#include "auto.hpp"
 #include "Config.hpp"
 #include "Drive.hpp"
 #include "WeaponSystem.hpp"
@@ -118,7 +118,7 @@ void MarolaAuto::engage() {
         return;
     }
 
-    // Auto simplificado: anda pra frente até o STOP do IR (botão 3, ver main.cpp).
+    // Auto simplificado: anda pra frente até o STOP do IR (botão 3, ver main_auto.cpp).
     _drive.setSpeed(_velAvanco, _velAvanco);
 }
 

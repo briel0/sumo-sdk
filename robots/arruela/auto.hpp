@@ -100,3 +100,5 @@ class ArruelaAuto : public CombatStrategy {
 
     void ataque(bool viuEsq, bool viuDir, bool viuFrente);
 };
+// O main_auto.cpp cria a estratégia por este nome.
+using ActiveAuto = ArruelaAuto;

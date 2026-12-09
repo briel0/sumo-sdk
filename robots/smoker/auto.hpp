@@ -65,3 +65,6 @@ class SmokerAuto : public CombatStrategy {
     void buscaPinball(bool viuEsq, bool viuDir);
     void ataque();
 };
+
+// O main_auto.cpp cria a estratégia por este nome.
+using ActiveAuto = SmokerAuto;

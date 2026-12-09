@@ -1,4 +1,4 @@
-#include "SmokerAuto.hpp"
+#include "auto.hpp"
 #include "Config.hpp"
 #include "Drive.hpp"
 #include "WeaponSystem.hpp"

@@ -47,7 +47,7 @@ class MarolaAuto : public CombatStrategy {
     const MotionSequence *_giroInicialMacro = nullptr;
 
     // Auto simplificado: anda pra frente até o STOP do IR (botão 3, ver
-    // main.cpp) — sem lógica de busca, fora a espera pra abrir a asa e a fuga
+    // main_auto.cpp) — sem lógica de busca, fora a espera pra abrir a asa e a fuga
     // de borda pelos QRE1113 (MACRO_FUGA_LINHA_*, via _player). Os LDRs
     // continuam lidos só pro getSensorStatusJSON().
     static constexpr int VEL_ATAQUE_MAX = 100;
@@ -67,3 +67,6 @@ class MarolaAuto : public CombatStrategy {
     // Liga o comportamento acima; so a BUSCA_LINHA_FRENTAO deixa em true.
     bool _frentaoAposTempo = false;
 };
+
+// O main_auto.cpp cria a estratégia por este nome.
+using ActiveAuto = MarolaAuto;

@@ -1,36 +1,12 @@
 #pragma once
 
-// Único ponto que escolhe o robô: o env do platformio.ini define ROBOT_<NOME>
-// e daqui sai o perfil (namespace Config) e a estratégia autônoma dele.
+// O robô é escolhido pelo env do platformio.ini: o custom_robot põe a pasta
+// robots/<robo>/ no caminho de includes, e daqui sai o perfil dele (namespace
+// Config). A estratégia do AUTO vem do auto.hpp da mesma pasta.
 
-#if defined(ROBOT_CAIPORA)
-#include "caipora/Profile.hpp"
+// Nesta ordem: as macros podem usar o que o robot.hpp define.
+#include "robot.hpp"
 
-#include "caipora/CaiporaAuto.hpp"
-using ActiveAuto = CaiporaAuto;
+#include "rc.hpp"
 
-#elif defined(ROBOT_CAIPORA_RC)
-// Firmware RC: sem estratégia autônoma, então sem ActiveAuto.
-#include "caipora_rc/Profile.hpp"
-
-#elif defined(ROBOT_SMOKER)
-#include "smoker/Profile.hpp"
-
-#include "smoker/SmokerAuto.hpp"
-using ActiveAuto = SmokerAuto;
-
-#elif defined(ROBOT_ARRUELA)
-#include "arruela/Profile.hpp"
-
-#include "arruela/ArruelaAuto.hpp"
-using ActiveAuto = ArruelaAuto;
-
-#elif defined(ROBOT_MAROLA)
-#include "marola/Profile.hpp"
-
-#include "marola/MarolaAuto.hpp"
-using ActiveAuto = MarolaAuto;
-
-#else
-#error "ERRO CRÍTICO: Nenhum perfil de robô foi definido na compilação!"
-#endif
+#include "macros.hpp"
