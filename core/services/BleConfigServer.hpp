@@ -60,6 +60,10 @@ class BleConfigServer {
     // do ABERTURAS e do BUSCAS do robô.
     String _profileJson;
 
+    // Lista de parâmetros que o site lê (CMD_GET_PARAMS_CHUNK), refeita a
+    // cada leitura que começa do zero.
+    String _paramsJson;
+
     std::function<void(MotionSequence)> _macroTestCallback = nullptr;
     std::function<void(bool)> _motorTestCallback = nullptr;
     std::function<void(bool)> _sensorTestCallback = nullptr;
