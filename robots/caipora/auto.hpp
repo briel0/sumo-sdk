@@ -20,10 +20,10 @@ enum Busca : int {
 // nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
 // auto.cpp e acrescente uma linha aqui.
 static constexpr OpcaoBusca BUSCAS[] = {
-    {BUSCA_RAPIDA, "RÁPIDA DEFENSIVA"},
-    {BUSCA_LENTA, "LENTA DEFENSIVA"},
-    {BUSCA_RAPIDA_OFENSIVA, "RÁPIDA OFENSIVA"},
-    {BUSCA_LENTA_OFENSIVA, "LENTA OFENSIVA"},
+    {BUSCA_RAPIDA, "Rápida Defensiva"},
+    {BUSCA_LENTA, "Lenta Defensiva"},
+    {BUSCA_RAPIDA_OFENSIVA, "Rápida Ofensiva"},
+    {BUSCA_LENTA_OFENSIVA, "Lenta Ofensiva"},
 };
 
 class CaiporaAuto : public CombatStrategy {

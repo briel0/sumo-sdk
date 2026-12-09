@@ -20,11 +20,11 @@ enum Busca : int {
 // nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
 // auto.cpp e acrescente uma linha aqui.
 static constexpr OpcaoBusca BUSCAS[] = {
-    {ASA_DELAY_100, "ASA 100MS"},
-    {ASA_DELAY_500, "ASA 500MS"},
-    {ASA_DELAY_100_GIRO, "ASA 100MS + GIRO"},
-    {BUSCA_LINHA, "BUSCA SENSOR DE LINHA"},
-    {BUSCA_LINHA_FRENTAO, "BUSCA SENSOR DE LINHA + FRENTAO"},
+    {ASA_DELAY_100, "Asa 100 ms"},
+    {ASA_DELAY_500, "Asa 500 ms"},
+    {ASA_DELAY_100_GIRO, "Asa 100 ms + Giro"},
+    {BUSCA_LINHA, "Busca Sensor de Linha"},
+    {BUSCA_LINHA_FRENTAO, "Busca Sensor de Linha + Frentão"},
 };
 
 class MarolaAuto : public CombatStrategy {

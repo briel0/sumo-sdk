@@ -158,16 +158,16 @@ namespace Config {
     // macro aqui em cima e acrescente uma linha.
     // As linhas comentadas são aberturas desligadas: para religar, tire o //.
     static const Abertura ABERTURAS[] = {
-        {"FRENTÃO", ABERTURA_FRENTAO, ABERTURA_FRENTAO},
-        {"FRENTINHO", ABERTURA_FRENTINHO, ABERTURA_FRENTINHO},
-        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
-        // {"CURVA", CURVA_ESQ, CURVA_DIR},
-        // {"CURVÃO", CURVAO_ESQ, CURVAO_DIR},
-        // {"EM V", EM_V_ESQ, EM_V_DIR},
-        // {"VZINHO", VZINHO_ESQ, VZINHO_DIR},
-        // {"VZÃO", VZAO_ESQ, VZAO_DIR},
-        // {"RECUO", RECUO_LADO_ESQ, RECUO_LADO_DIR},
-        // {"DESEMPATE", DESEMPATE_LADO_ESQ, DESEMPATE_LADO_DIR},
+        {"Frentão", ABERTURA_FRENTAO, ABERTURA_FRENTAO},
+        {"Frentinho", ABERTURA_FRENTINHO, ABERTURA_FRENTINHO},
+        {"Sem Saque", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+        // {"Curva", CURVA_ESQ, CURVA_DIR},
+        // {"Curvão", CURVAO_ESQ, CURVAO_DIR},
+        // {"Em V", EM_V_ESQ, EM_V_DIR},
+        // {"Vzinho", VZINHO_ESQ, VZINHO_DIR},
+        // {"Vzão", VZAO_ESQ, VZAO_DIR},
+        // {"Recuo", RECUO_LADO_ESQ, RECUO_LADO_DIR},
+        // {"Desempate", DESEMPATE_LADO_ESQ, DESEMPATE_LADO_DIR},
     };
 
 }

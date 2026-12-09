@@ -24,7 +24,7 @@ Nunca reaproveite nem renumere um id existente: o site guarda o número.
 ## 2. Nome no site — tabela `BUSCAS`, logo abaixo do enum
 
 ```cpp
-{BUSCA_ZIGUEZAGUE, "ZIGUEZAGUE"},
+{BUSCA_ZIGUEZAGUE, "Ziguezague"},
 ```
 
 O site mostra na ordem da tabela. O firmware monta a lista sozinho; não há JSON para editar.

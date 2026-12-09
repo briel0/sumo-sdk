@@ -18,9 +18,9 @@ enum Busca : int {
 // nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
 // auto.cpp e acrescente uma linha aqui.
 static constexpr OpcaoBusca BUSCAS[] = {
-    {BUSCA_PADRAO, "BUSCA PADRAO"},
-    {BUSCA_IR, "BUSCA IR"},
-    {BUSCA_PINBALL, "BUSCA PINBALL"},
+    {BUSCA_PADRAO, "Busca Padrão"},
+    {BUSCA_IR, "Busca IR"},
+    {BUSCA_PINBALL, "Busca Pinball"},
 };
 
 class SmokerAuto : public CombatStrategy {

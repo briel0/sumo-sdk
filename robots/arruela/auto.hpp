@@ -22,10 +22,10 @@ enum Busca : int {
 // nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
 // auto.cpp e acrescente uma linha aqui.
 static constexpr OpcaoBusca BUSCAS[] = {
-    {BUSCA_PADRAO, "BUSCA PADRÃO"},           {BUSCA_LENTA, "BUSCA LENTA"},
-    {BUSCA_TOF, "BUSCA POR DISTÂNCIA"},       {BUSCA_GATO_PRETO, "BUSCA GATO PRETO"},
-    {BUSCA_BALA_TENSA, "BUSCA BALA TENSA"},   {BUSCA_PINBALL, "BUSCA PINBALL"},
-    {BUSCA_PINBALL_ASA, "BUSCA PINBALL ASA"},
+    {BUSCA_PADRAO, "Busca Padrão"},           {BUSCA_LENTA, "Busca Lenta"},
+    {BUSCA_TOF, "Busca por Distância"},       {BUSCA_GATO_PRETO, "Busca Gato Preto"},
+    {BUSCA_BALA_TENSA, "Busca Bala Tensa"},   {BUSCA_PINBALL, "Busca Pinball"},
+    {BUSCA_PINBALL_ASA, "Busca Pinball Asa"},
 };
 
 class ArruelaAuto : public CombatStrategy {

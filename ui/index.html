@@ -1,23 +1,17 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="tema-novo">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SUMO AUTO</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <!-- Paleta e fontes vêm do guia de marca real da equipe (brand/1.png —
-         TamanduTech, Equipe de Robótica UFABC): as 12 cores oficiais viram
-         os tokens abaixo, e o logo (brand/mark-emblem.png, recortado do
-         mesmo guia) aparece de verdade no cabeçalho, não é mais placeholder.
-         Fontes: "Robo"/"Monument" (do guia) não são livres/não estão no
-         Google Fonts — troquei por Chakra Petch, que tem a mesma família
-         visual (geométrica, técnica, cantos cortados). Roboto é a fonte
-         oficial do guia e entrou direto. JetBrains Mono ficou só no log e
-         no painel de sensores — a única parte da tela que é "telemetria",
-         não identidade de marca. -->
+    <!-- Cores do guia de marca da equipe (brand/1.png). A estética é a do
+         site robotica-competitiva (html.tema-novo, mais abaixo): Figtree no
+         texto, Bricolage Grotesque nos títulos e JetBrains Mono no log e nos
+         rótulos { ... }. Sem internet as fontes caem nas do aparelho. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
         :root {
             /* ===== PALETA OFICIAL — brand/1.png, "Paleta de cores" ===== */
@@ -76,6 +70,11 @@
         }
 
         * { box-sizing: border-box; font-family: var(--font-display); }
+
+        /* Os textos estão escritos em caixa normal ("Teste sensores"); este
+           tema mostra em CAIXA ALTA. Botões já fazem isso na regra button. */
+        h1, h2, summary, .status-strip, .team-tag, .modal-title, .param-empty,
+        .step-input::placeholder { text-transform: uppercase; }
 
         body {
             background-color: var(--brand-void);
@@ -453,7 +452,7 @@
         .param-group { margin-bottom: var(--space-4); }
         /* Grupo contraído por padrão: o título é o botão, e o triângulo aponta
            pra direita (fechado) ou pra baixo (aberto). */
-        .param-group > h2 { cursor: pointer; user-select: none; margin-bottom: var(--space-2); }
+        .param-group > h2 { cursor: pointer; user-select: none; margin-bottom: var(--space-2); text-transform: uppercase; }
         .param-group > h2::before { transform: rotate(90deg); transition: transform 0.15s; }
         .param-group.open > h2::before { transform: rotate(180deg); }
         .param-group > h2:focus-visible { outline: 1px solid var(--brand-accent); outline-offset: 2px; }
@@ -544,103 +543,335 @@
         }
         .terminal .log-line.error { color: var(--brand-alert); }
     </style>
+    <!-- Tema novo: mesma estética do site robotica-competitiva. É o padrão
+         (class="tema-novo" no <html>); as regras daqui sobrescrevem as de cima.
+         Regra de contraste de lá: #009541 só em preenchimento e borda, nunca
+         em texto pequeno; texto em #FFFFFF, #C7D9CD, #9FB5A7 ou #8EC49F. -->
+    <style>
+        html.tema-novo {
+            --bg: #062406;
+            --sunk: #041a04;
+            --surface: #0b2f0d;
+            --line: #1a5933;
+            --ink: #ffffff;
+            --ink-2: #c7d9cd;
+            --ink-3: #9fb5a7;
+            --accent: #009541;
+            --accent-soft: #8ec49f;
+            --alert: #d20733;
+            --alert-soft: #ff8fa3;
+            --info-soft: #7fb4f5;
+            --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --f-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+            --f-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            --font-display: var(--f-body);
+            --font-body: var(--f-body);
+            --font-mono: var(--f-mono);
+            --radius: 0;
+        }
+        html.tema-novo * { font-family: var(--f-body); }
+        html.tema-novo body {
+            background: var(--bg);
+            color: var(--ink-2);
+            font-size: 16px;
+        }
+        html.tema-novo :focus-visible { outline: 3px solid var(--info-soft); outline-offset: 3px; }
+
+        /* Caixa: o texto aparece como está escrito ("Teste sensores",
+           "Busca padrão"). Exceções: os rótulos { ... } das seções e o log,
+           em mono minúsculo como os do site. */
+        html.tema-novo h1,
+        html.tema-novo h2,
+        html.tema-novo summary,
+        html.tema-novo button,
+        html.tema-novo .status-strip,
+        html.tema-novo .team-tag,
+        html.tema-novo .modal-title,
+        html.tema-novo .modal-chip,
+        html.tema-novo .param-empty,
+        html.tema-novo .param-group > h2,
+        html.tema-novo .step-input::placeholder { text-transform: none; }
+        html.tema-novo .terminal .log-line { text-transform: lowercase; }
+
+        /* ===== status e cabeçalho ===== */
+        html.tema-novo .status-strip {
+            background: var(--bg);
+            font: 500 12px var(--f-mono);
+            letter-spacing: .04em;
+            color: var(--ink-3);
+            padding: 10px 0 6px;
+        }
+        html.tema-novo .topbar { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 16px; }
+        html.tema-novo h1 {
+            font: 800 26px/1.1 var(--f-display);
+            letter-spacing: -.01em;
+            color: var(--ink);
+        }
+        html.tema-novo .team-tag {
+            font: 500 12px var(--f-mono);
+            color: var(--accent-soft);
+            letter-spacing: .02em;
+            margin-top: 4px;
+        }
+        html.tema-novo .team-tag::before { content: '{ '; }
+        html.tema-novo .team-tag::after { content: ' }'; }
+
+        /* ===== botões ===== */
+        html.tema-novo button {
+            background: transparent;
+            border: 2px solid var(--line);
+            color: var(--ink-2);
+            font: 700 15px var(--f-body);
+            letter-spacing: 0;
+            min-height: 46px;
+            padding: 10px 12px;
+            transition: background .12s, border-color .12s, color .12s;
+        }
+        html.tema-novo button:active { filter: none; transform: none; background: var(--surface); }
+
+        /* primário: verde claro cheio, texto escuro (como .btn do site) */
+        html.tema-novo .btn-connect,
+        html.tema-novo .btn-submit {
+            background: var(--accent-soft);
+            border-color: var(--accent-soft);
+            color: var(--bg);
+            letter-spacing: 0;
+        }
+        html.tema-novo .btn-connect:active,
+        html.tema-novo .btn-submit:active { background: var(--ink); border-color: var(--ink); }
+        html.tema-novo .btn-connect { margin-top: 16px; }
+        html.tema-novo .btn-submit { font-size: 18px; padding: 16px; min-height: 56px; }
+
+        /* secundários: contorno verde claro */
+        html.tema-novo .btn-macro,
+        html.tema-novo .btn-search,
+        html.tema-novo .btn-direction,
+        html.tema-novo .btn-weapon,
+        html.tema-novo .btn-step-action,
+        html.tema-novo .btn-confirm {
+            border-color: var(--line);
+            color: var(--ink-2);
+        }
+        html.tema-novo .btn-macro.selected,
+        html.tema-novo .btn-search.selected,
+        html.tema-novo .btn-direction.selected,
+        html.tema-novo .btn-weapon.selected {
+            background: var(--accent-soft);
+            border-color: var(--accent-soft);
+            color: var(--bg);
+        }
+        html.tema-novo .btn-step-action:active,
+        html.tema-novo .btn-confirm:active { background: var(--accent-soft); color: var(--bg); }
+
+        /* diagnóstico: cartão com faixa vermelha em cima (como .card.red) */
+        html.tema-novo .btn-diag {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 3px solid var(--alert);
+            color: var(--ink);
+        }
+        html.tema-novo .btn-diag.active { background: var(--alert); border-color: var(--alert); color: var(--ink); }
+        html.tema-novo .btn-abort { background: transparent; border-color: var(--alert); color: var(--alert-soft); }
+        html.tema-novo .btn-abort:active { background: var(--alert); color: var(--ink); }
+
+        /* ===== abas: como o menu do site, sublinhado no ativo ===== */
+        html.tema-novo .tabs { gap: 0; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+        html.tema-novo .tab-btn {
+            border: 0;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -1px;
+            color: var(--ink-3);
+            font-weight: 600;
+            background: transparent;
+        }
+        html.tema-novo .tab-btn.active { color: var(--ink); border-bottom-color: var(--accent-soft); background: transparent; }
+
+        /* ===== títulos de seção: rótulo mono { ... } ===== */
+        html.tema-novo h2 {
+            font: 500 13px var(--f-mono);
+            color: var(--accent-soft);
+            letter-spacing: .02em;
+            margin-top: 28px;
+            margin-bottom: 12px;
+        }
+        html.tema-novo h2::before {
+            content: '{';
+            border: 0;
+            width: auto;
+            height: auto;
+        }
+        html.tema-novo h2::after { content: '}'; }
+        html.tema-novo h2:not(.param-group > h2) { text-transform: lowercase; }
+
+        /* ===== cartões: passos da macro e ajustes ===== */
+        html.tema-novo .step-row,
+        html.tema-novo .param-row {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-left: 3px solid var(--line);
+            border-radius: 0;
+        }
+        html.tema-novo .step-row span { color: var(--ink); font-weight: 600; }
+        html.tema-novo .param-row { padding: 10px 12px; }
+        html.tema-novo .param-row.changed { border-left-color: var(--accent-soft); }
+        html.tema-novo .param-row.editing { border-left-color: var(--alert); }
+        html.tema-novo .param-name { color: var(--ink); font-size: 15px; font-weight: 600; }
+        html.tema-novo .param-meta { font: 500 11px var(--f-mono); color: var(--ink-3); margin-top: 4px; }
+        html.tema-novo .param-row.changed .param-meta { color: var(--accent-soft); }
+        html.tema-novo .param-help { color: var(--ink-3); font-size: 14px; line-height: 1.5; }
+        html.tema-novo .param-save { min-height: 40px; font-size: 13px; padding: 6px 10px; }
+        html.tema-novo .param-save:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--bg); }
+        html.tema-novo .param-save:disabled { opacity: .4; }
+
+        /* grupo dos ajustes: título grande com seta, como um cabeçalho do site */
+        html.tema-novo .param-group { border-bottom: 1px solid var(--line); margin: 0; }
+        html.tema-novo .param-group > h2 {
+            font: 700 19px var(--f-display);
+            color: var(--ink);
+            letter-spacing: 0;
+            margin: 0;
+            padding: 14px 0;
+        }
+        html.tema-novo .param-group > h2::after { content: none; }
+        html.tema-novo .param-group > h2::before {
+            content: '';
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-bottom: 9px solid var(--accent-soft);
+        }
+        html.tema-novo .param-group.open .param-group-body { padding-bottom: 8px; }
+
+        /* ===== campos ===== */
+        html.tema-novo .step-input {
+            background: var(--sunk);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            font: 600 16px var(--f-mono);
+        }
+        html.tema-novo .step-input:focus { border-color: var(--accent-soft); background: var(--sunk); }
+        html.tema-novo .step-input.invalid { border-color: var(--alert); background: #1f0a0e; }
+        html.tema-novo #test-readout { background: var(--sunk); border: 1px solid var(--line); border-top: 3px solid var(--alert); color: var(--ink-2); }
+
+        /* ===== seção recolhível e modal ===== */
+        html.tema-novo details.collapsible { border-top: 1px solid var(--line); }
+        html.tema-novo details.collapsible summary { font: 700 17px var(--f-display); color: var(--ink); }
+        html.tema-novo details.collapsible summary::before { border-left-color: var(--accent-soft); }
+        html.tema-novo .modal-overlay { background: rgba(4, 26, 4, .92); }
+        html.tema-novo .modal-box { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+        html.tema-novo .modal-box.error-mode { border-top-color: var(--alert); }
+        html.tema-novo .modal-title {
+            font: 800 22px var(--f-display);
+            color: var(--ink);
+            letter-spacing: 0;
+            border-bottom: 1px solid var(--line);
+        }
+        html.tema-novo .modal-body { font-size: 16px; color: var(--ink-2); }
+        html.tema-novo .modal-prompt { color: var(--ink-3); }
+
+        /* ===== log ===== */
+        html.tema-novo .terminal { background: var(--sunk); border-top: 1px solid var(--line); }
+        html.tema-novo .terminal .log-line { font: 500 11px var(--f-mono); color: var(--accent-soft); }
+        html.tema-novo .terminal .log-line.error { color: var(--alert-soft); }
+    </style>
 </head>
 <body>
 
     <div class="status-strip">
         <span id="conn-dot" class="conn-dot"></span>
-        <span id="conn-label">DESCONECTADO</span>
+        <span id="conn-label">Desconectado</span>
     </div>
 
     <header class="topbar">
         <div class="topbar-row">
-            <img class="logo-badge" src="assets/logo.png" alt="TamanduTech">
+            <img class="logo-badge" src="assets/emblema.svg" alt="TamanduTech">
             <div class="topbar-text">
-                <h1 id="robot-name">SUMO AUTO</h1>
-                <span class="team-tag">TAMANDUTECH // EQUIPE DE ROBÓTICA</span>
+                <h1 id="robot-name">Sumo AUTO</h1>
+                <span class="team-tag">TamanduTech // equipe de robótica</span>
             </div>
         </div>
-        <button id="btn-connect" class="btn-connect" onclick="Actions.connect()">CONECTAR AO ROBÔ (BLUETOOTH)</button>
+        <button id="btn-connect" class="btn-connect" onclick="Actions.connect()">Conectar ao Robô (Bluetooth)</button>
     </header>
 
     <nav class="tabs">
-        <button id="tab-btn-bancada" class="tab-btn active" onclick="Actions.switchTab('bancada')">BANCADA</button>
-        <button id="tab-btn-tatica" class="tab-btn" onclick="Actions.switchTab('tatica')">TÁTICA</button>
-        <button id="tab-btn-ajustes" class="tab-btn" onclick="Actions.switchTab('ajustes')">AJUSTES</button>
+        <button id="tab-btn-bancada" class="tab-btn active" onclick="Actions.switchTab('bancada')">Bancada</button>
+        <button id="tab-btn-tatica" class="tab-btn" onclick="Actions.switchTab('tatica')">Tática</button>
+        <button id="tab-btn-ajustes" class="tab-btn" onclick="Actions.switchTab('ajustes')">Ajustes</button>
     </nav>
 
     <main>
         <section id="tab-bancada" class="tab-panel">
             <details class="collapsible" open>
-                <summary>DIAGNÓSTICO</summary>
+                <summary>Diagnóstico</summary>
                 <div class="grid">
-                    <button id="btn-test-sensor" class="btn-diag" onclick="Actions.toggleTest('sensor')">TESTE SENSORES</button>
-                    <button id="btn-test-motor" class="btn-diag" onclick="Actions.toggleTest('motor')">TESTE MOTORES</button>
+                    <button id="btn-test-sensor" class="btn-diag" onclick="Actions.toggleTest('sensor')">Teste Sensores</button>
+                    <button id="btn-test-motor" class="btn-diag" onclick="Actions.toggleTest('motor')">Teste Motores</button>
                 </div>
                 <div id="test-readout"></div>
-                <button id="btn-motor-polarity" class="btn-diag btn-diag-standalone" onclick="Actions.confirmMotorPolarity()">POLARIDADE MOTORES</button>
-                <button id="btn-weapon-toggle" class="btn-diag btn-diag-standalone" onclick="Actions.toggleWeapon()">ARMAR</button>
+                <button id="btn-motor-polarity" class="btn-diag btn-diag-standalone" onclick="Actions.confirmMotorPolarity()">Polaridade Motores</button>
+                <button id="btn-weapon-toggle" class="btn-diag btn-diag-standalone" onclick="Actions.toggleWeapon()">Armar</button>
             </details>
 
             <details class="collapsible">
-                <summary>TESTE DE MACRO</summary>
+                <summary>Teste de Macro</summary>
                 <div id="macro-steps">
                     <div class="step-row" data-index="0">
                         <span>Passo 1</span>
-                        <input type="text" class="step-input" placeholder="ESQ %" id="l0">
-                        <input type="text" class="step-input" placeholder="DIR %" id="r0">
-                        <input type="text" class="step-input" placeholder="MS" id="d0">
+                        <input type="text" class="step-input" placeholder="Esq %" id="l0">
+                        <input type="text" class="step-input" placeholder="Dir %" id="r0">
+                        <input type="text" class="step-input" placeholder="ms" id="d0">
                     </div>
                 </div>
                 <div class="grid grid-tight">
-                    <button class="btn-step-action" onclick="MacroBuilder.addStep()">ADICIONAR PASSO</button>
-                    <button class="btn-step-action" onclick="MacroBuilder.removeStep()">REMOVER PASSO</button>
+                    <button class="btn-step-action" onclick="MacroBuilder.addStep()">Adicionar Passo</button>
+                    <button class="btn-step-action" onclick="MacroBuilder.removeStep()">Remover Passo</button>
                 </div>
-                <button id="btn-disparar-macro" class="btn-submit" onclick="Actions.dispatchMacroTest()">[DISPARAR MACRO]</button>
+                <button id="btn-disparar-macro" class="btn-submit" onclick="Actions.dispatchMacroTest()">Disparar Macro</button>
             </details>
         </section>
 
         <section id="tab-tatica" class="tab-panel" hidden>
-            <h2>MOVIMENTAÇÃO INICIAL</h2>
+            <h2>Movimentação inicial</h2>
             <div class="grid" id="macro-grid"><!-- Renderizado dinamicamente --></div>
 
-            <h2>DIREÇÃO</h2>
+            <h2>Direção</h2>
             <div class="grid">
-                <button class="btn-direction" data-category="direction" data-val="E" data-label="ESQUERDA">ESQUERDA</button>
-                <button class="btn-direction" data-category="direction" data-val="D" data-label="DIREITA">DIREITA</button>
+                <button class="btn-direction" data-category="direction" data-val="E" data-label="Esquerda">Esquerda</button>
+                <button class="btn-direction" data-category="direction" data-val="D" data-label="Direita">Direita</button>
             </div>
 
             <!-- Vale pra todos os robôs; só muda algo em quem tem passos marcados
                  com scalesWithDistance no profile. Nada marcado = MÉDIO. -->
-            <h2>DISTÂNCIA</h2>
+            <h2>Distância</h2>
             <div class="grid grid-3">
-                <button class="btn-direction" data-category="distance" data-val="P" data-label="PERTO">PERTO</button>
-                <button class="btn-direction" data-category="distance" data-val="M" data-label="MÉDIO">MÉDIO</button>
-                <button class="btn-direction" data-category="distance" data-val="L" data-label="LONGE">LONGE</button>
+                <button class="btn-direction" data-category="distance" data-val="P" data-label="Perto">Perto</button>
+                <button class="btn-direction" data-category="distance" data-val="M" data-label="Médio">Médio</button>
+                <button class="btn-direction" data-category="distance" data-val="L" data-label="Longe">Longe</button>
             </div>
 
             <!-- Espera parado entre a largada e a movimentação inicial. Vazio = 0.
                  A arma abre na largada de qualquer forma. -->
-            <h2>ATRASO INICIAL (MS)</h2>
-            <input type="text" inputmode="numeric" class="step-input" id="start-delay" placeholder="ATÉ 5000 MS" maxlength="4">
+            <h2>Atraso inicial (ms)</h2>
+            <input type="text" inputmode="numeric" class="step-input" id="start-delay" placeholder="Até 5000 ms" maxlength="4">
 
-            <h2>BUSCA E TÁTICA</h2>
+            <h2>Busca e tática</h2>
             <div class="grid" id="search-grid"><!-- Renderizado dinamicamente --></div>
 
-            <h2>SISTEMA DE ARMAS</h2>
+            <h2>Sistema de armas</h2>
             <div class="grid" id="weapon-grid"><!-- Renderizado dinamicamente --></div>
 
-            <button id="btn-submit-tatica" class="btn-submit" onclick="Actions.openTacticalConfirm()">[SUBMETER]</button>
+            <button id="btn-submit-tatica" class="btn-submit" onclick="Actions.openTacticalConfirm()">Submeter</button>
         </section>
 
         <!-- Números de ajuste do robô (core/services/Parametros.hpp). Cada
              linha tem o seu SALVAR, que grava no robô na hora. -->
         <section id="tab-ajustes" class="tab-panel" hidden>
-            <p class="param-help">Digite o valor e toque em SALVAR (ou em concluído no teclado). Ele fica gravado no robô e vale no AUTO, no RC e no teste de sensores.</p>
-            <div id="param-list"><div class="param-empty">CONECTE AO ROBÔ PARA VER OS AJUSTES.</div></div>
+            <p class="param-help">Digite o valor e toque em Salvar (ou em concluído no teclado). Ele fica gravado no robô e vale no AUTO, no RC e no teste de sensores.</p>
+            <div id="param-list"><div class="param-empty">Conecte ao robô para ver os ajustes.</div></div>
             <div class="grid grid-tight">
-                <button id="btn-param-reload" class="btn-step-action" onclick="Params.reload()">RECARREGAR</button>
-                <button id="btn-param-reset-all" class="btn-step-action" onclick="Params.confirmResetAll()">TUDO NO PADRÃO</button>
+                <button id="btn-param-reload" class="btn-step-action" onclick="Params.reload()">Recarregar</button>
+                <button id="btn-param-reset-all" class="btn-step-action" onclick="Params.confirmResetAll()">Tudo no Padrão</button>
             </div>
         </section>
     </main>
@@ -651,7 +882,7 @@
 
     <div id="custom-modal" class="modal-overlay">
         <div id="modal-container" class="modal-box">
-            <div id="modal-title" class="modal-title">CONFIRMAÇÃO</div>
+            <div id="modal-title" class="modal-title">Confirmação</div>
             <div id="modal-body" class="modal-body"></div>
             <div id="modal-actions" class="modal-actions"></div>
         </div>
@@ -880,15 +1111,15 @@
             function setConnection(state) {
                 el.connDot.className = 'conn-dot' + (state === 'idle' ? '' : ' ' + state);
                 const labels = {
-                    idle: 'DESCONECTADO',
-                    connected: 'CONECTADO',
-                    mock: 'MODO MOCK — SEM ROBÔ DE VERDADE',
-                    lost: 'CONEXÃO PERDIDA',
+                    idle: 'Desconectado',
+                    connected: 'Conectado',
+                    mock: 'Modo mock — sem robô de verdade',
+                    lost: 'Conexão perdida',
                 };
                 el.connLabel.textContent = labels[state] || labels.idle;
                 el.connectBtn.textContent = state === 'connected'
-                    ? 'RECONECTAR / TROCAR ROBÔ'
-                    : 'CONECTAR AO ROBÔ (BLUETOOTH)';
+                    ? 'Reconectar / Trocar Robô'
+                    : 'Conectar ao Robô (Bluetooth)';
             }
 
             function switchTab(tab) {
@@ -899,7 +1130,7 @@
             }
 
             function renderProfile(profile) {
-                el.robotName.textContent = 'SUMO AUTO // ' + profile.robot_name.toUpperCase();
+                el.robotName.textContent = 'Sumo AUTO // ' + profile.robot_name;
 
                 // Formato compacto: macro é só o nome (o id é a posição na
                 // lista) e busca é [id, nome]. O formato antigo, com objetos
@@ -916,7 +1147,7 @@
                 ).join('');
 
                 document.querySelectorAll('button[data-category="distance"]').forEach(b => b.classList.remove('selected'));
-                State.tactic.distance = { val: '', label: 'NENHUM' };
+                State.tactic.distance = { val: '', label: 'Nenhum' };
 
                 el.weaponBtn.disabled = !profile.has_weapons;
                 el.weaponBtn.style.opacity = profile.has_weapons ? '1' : '0.5';
@@ -925,12 +1156,12 @@
 
                 if (profile.has_weapons) {
                     el.weaponGrid.innerHTML = `
-                        <button class="btn-weapon" data-category="weapon" data-val="1" data-label="DESARMAR">DESARMAR</button>
-                        <button class="btn-weapon" data-category="weapon" data-val="0" data-label="NÃO DESARMAR">NÃO DESARMAR</button>
+                        <button class="btn-weapon" data-category="weapon" data-val="1" data-label="Desarmar">Desarmar</button>
+                        <button class="btn-weapon" data-category="weapon" data-val="0" data-label="Não Desarmar">Não Desarmar</button>
                     `;
                 } else {
-                    el.weaponGrid.innerHTML = `<button class="btn-weapon selected" data-category="weapon" data-val="0" data-label="SEM ARMAS" disabled style="opacity:0.5;">SEM ARMAS</button>`;
-                    State.tactic.weapon = { val: '0', label: 'SEM ARMAS' };
+                    el.weaponGrid.innerHTML = `<button class="btn-weapon selected" data-category="weapon" data-val="0" data-label="Sem Armas" disabled style="opacity:0.5;">Sem Armas</button>`;
+                    State.tactic.weapon = { val: '0', label: 'Sem Armas' };
                 }
 
                 log('PERFIL ' + profile.robot_name.toUpperCase() + ' CARREGADO');
@@ -938,7 +1169,7 @@
 
             function updateWeaponButton() {
                 el.weaponBtn.classList.toggle('active', State.weaponArmed);
-                el.weaponBtn.textContent = State.weaponArmed ? 'DESARMAR' : 'ARMAR';
+                el.weaponBtn.textContent = State.weaponArmed ? 'Desarmar' : 'Armar';
             }
 
             function openModal({ title, bodyHtml, actionsHtml, tone = 'normal' }) {
@@ -1012,7 +1243,7 @@
                 h.tabIndex = 0;
                 h.setAttribute('role', 'button');
                 h.setAttribute('aria-expanded', openGroups.has(group));
-                h.textContent = group.toUpperCase();
+                h.textContent = group;
                 if (alterados) {
                     const dot = document.createElement('span');
                     dot.className = 'param-group-dot';
@@ -1070,7 +1301,7 @@
 
                     const saveBtn = document.createElement('button');
                     saveBtn.className = 'btn-step-action param-save';
-                    saveBtn.textContent = 'SALVAR';
+                    saveBtn.textContent = 'Salvar';
                     saveBtn.disabled = true;
 
                     // SALVAR só acende quando o digitado é diferente do que está no robô.
@@ -1120,16 +1351,16 @@
                         render();
                     }))
                     .catch(() => {
-                        UI.alertBox('[!] NÃO SALVOU', `O robô não aceitou ${p.n}.<br>Veja o serial do robô.`, true);
+                        UI.alertBox('Não salvou', `O robô não aceitou ${p.n}.<br>Veja o serial do robô.`, true);
                         reload();
                     });
             }
 
             function confirmResetAll() {
                 UI.openModal({
-                    title: 'TUDO NO PADRÃO?',
+                    title: 'Tudo no padrão?',
                     bodyHtml: '<div style="text-align:center;">Todos os ajustes voltam ao valor do código e isso fica gravado no robô.</div>',
-                    actionsHtml: { html: '<button class="btn-confirm" onclick="UI.closeModal()">CANCELAR</button><button class="btn-confirm" onclick="Params.resetAll()">CONFIRMAR</button>' },
+                    actionsHtml: { html: '<button class="btn-confirm" onclick="UI.closeModal()">Cancelar</button><button class="btn-confirm" onclick="Params.resetAll()">Confirmar</button>' },
                 });
             }
 
@@ -1184,11 +1415,11 @@
             readoutRecebido: false,
             readoutEmAndamento: false,
             tactic: {
-                macro: { val: '', label: 'NENHUM' },
-                direction: { val: '', label: 'NENHUM' },
-                distance: { val: '', label: 'NENHUM' },
-                search: { val: '', label: 'NENHUM' },
-                weapon: { val: '', label: 'NENHUM' },
+                macro: { val: '', label: 'Nenhum' },
+                direction: { val: '', label: 'Nenhum' },
+                distance: { val: '', label: 'Nenhum' },
+                search: { val: '', label: 'Nenhum' },
+                weapon: { val: '', label: 'Nenhum' },
             },
         };
 
@@ -1210,9 +1441,9 @@
                 div.dataset.index = numSteps;
                 div.innerHTML = `
                     <span>Passo ${numSteps + 1}</span>
-                    <input type="text" class="step-input" placeholder="ESQ %" id="l${numSteps}">
-                    <input type="text" class="step-input" placeholder="DIR %" id="r${numSteps}">
-                    <input type="text" class="step-input" placeholder="MS" id="d${numSteps}">
+                    <input type="text" class="step-input" placeholder="Esq %" id="l${numSteps}">
+                    <input type="text" class="step-input" placeholder="Dir %" id="r${numSteps}">
+                    <input type="text" class="step-input" placeholder="ms" id="d${numSteps}">
                 `;
                 container.appendChild(div);
                 numSteps++;
@@ -1285,42 +1516,42 @@
                 "profile": {
                     "robot_name": "Arruela (demo)",
                     "macros": [
-                        "FRENTÃO",
-                        "CURVÃO",
-                        "SEM SAQUE",
-                        "FRENTINHA",
-                        "RECUO",
-                        "CURVINHA",
-                        "REVENGE"
+                        "Frentão",
+                        "Curvão",
+                        "Sem Saque",
+                        "Frentinha",
+                        "Recuo",
+                        "Curvinha",
+                        "Revenge"
                     ],
                     "searches": [
                         [
                             1,
-                            "BUSCA PADRÃO"
+                            "Busca Padrão"
                         ],
                         [
                             2,
-                            "BUSCA LENTA"
+                            "Busca Lenta"
                         ],
                         [
                             3,
-                            "BUSCA POR DISTÂNCIA"
+                            "Busca por Distância"
                         ],
                         [
                             4,
-                            "BUSCA GATO PRETO"
+                            "Busca Gato Preto"
                         ],
                         [
                             5,
-                            "BUSCA BALA TENSA"
+                            "Busca Bala Tensa"
                         ],
                         [
                             6,
-                            "BUSCA PINBALL"
+                            "Busca Pinball"
                         ],
                         [
                             7,
-                            "BUSCA PINBALL ASA"
+                            "Busca Pinball Asa"
                         ]
                     ],
                     "has_weapons": false
@@ -1558,7 +1789,7 @@
                     .catch(err => {
                         console.log(err);
                         UI.log('[ERRO] FALHA AO CONECTAR / LER PERFIL DO ROBÔ', true);
-                        UI.alertBox('[!] ERRO DE CONEXÃO', 'Não foi possível conectar ou ler o perfil do robô.<br>Verifique se o Bluetooth do robô está ligado e tente de novo.', true);
+                        UI.alertBox('Erro de conexão', 'Não foi possível conectar ou ler o perfil do robô.<br>Verifique se o Bluetooth do robô está ligado e tente de novo.', true);
                     });
             }
 
@@ -1626,11 +1857,11 @@
             function confirmMotorPolarity() {
                 if (navigator.vibrate) navigator.vibrate(20);
                 UI.openModal({
-                    title: 'CONFIRMAR POLARIDADE',
+                    title: 'Confirmar polaridade',
                     bodyHtml: `<div class="modal-prompt">Isso avança a config de polaridade dos motores e grava na memória do robô — vale pra qualquer firmware que suba depois (AUTO ou RC). Só usar em bancada, com o robô no ar.</div>`,
                     actionsHtml: {
-                        html: `<button class="btn-abort" onclick="UI.closeModal()">CANCELAR</button>
-                               <button class="btn-confirm" onclick="Actions.cycleMotorPolarity()">AVANÇAR</button>`,
+                        html: `<button class="btn-abort" onclick="UI.closeModal()">Cancelar</button>
+                               <button class="btn-confirm" onclick="Actions.cycleMotorPolarity()">Avançar</button>`,
                     },
                 });
             }
@@ -1644,15 +1875,15 @@
                     .then(index => {
                         if (index === null) {
                             UI.log('[ERRO] COMANDO DE POLARIDADE RECUSADO', true);
-                            UI.alertBox('[!] ERRO', 'O robô recusou o comando de polaridade.', true);
+                            UI.alertBox('Erro', 'O robô recusou o comando de polaridade.', true);
                             return;
                         }
-                        btn.textContent = 'POLARIDADE: #' + index;
+                        btn.textContent = 'Polaridade: #' + index;
                         UI.log('[OK] CONFIG #' + index + ' — TESTE OS MOTORES PRA CONFERIR');
                     })
                     .catch(() => {
                         UI.log('[ERRO] ROBÔ NÃO RESPONDEU', true);
-                        UI.alertBox('NETWORK ERROR', 'Falha ao comandar a polaridade.<br>Verifique a conexão.', true);
+                        UI.alertBox('Erro de rede', 'Falha ao comandar a polaridade.<br>Verifique a conexão.', true);
                     });
             }
 
@@ -1660,12 +1891,12 @@
                 if (navigator.vibrate) navigator.vibrate(20);
                 if (!State.weaponArmed) {
                     UI.openModal({
-                        title: 'CONFIRMAR ARMAMENTO',
+                        title: 'Confirmar armamento',
                         tone: 'warn',
                         bodyHtml: `<div class="modal-prompt">Isso arma o sistema de armas do robô agora. Só usar em bancada, com o robô no ar e ninguém no raio de ação.</div>`,
                         actionsHtml: {
-                            html: `<button class="btn-abort" onclick="UI.closeModal()">CANCELAR</button>
-                                   <button class="btn-confirm" onclick="UI.closeModal(); Actions.setWeapon(true);">ARMAR</button>`,
+                            html: `<button class="btn-abort" onclick="UI.closeModal()">Cancelar</button>
+                                   <button class="btn-confirm" onclick="UI.closeModal(); Actions.setWeapon(true);">Armar</button>`,
                         },
                     });
                     return;
@@ -1679,7 +1910,7 @@
                     .then(ok => {
                         if (!ok) {
                             UI.log('[ERRO] COMANDO DE ARMA RECUSADO', true);
-                            UI.alertBox('[!] ERRO', 'O robô recusou o comando de arma.', true);
+                            UI.alertBox('Erro', 'O robô recusou o comando de arma.', true);
                             return;
                         }
                         State.weaponArmed = nextState;
@@ -1688,19 +1919,19 @@
                     })
                     .catch(() => {
                         UI.log('[ERRO] ROBÔ NÃO RESPONDEU', true);
-                        UI.alertBox('NETWORK ERROR', 'Falha ao comandar a arma.<br>Verifique a conexão.', true);
+                        UI.alertBox('Erro de rede', 'Falha ao comandar a arma.<br>Verifique a conexão.', true);
                     });
             }
 
             function dispatchMacroTest() {
                 const firstInvalid = MacroBuilder.validate();
                 if (firstInvalid) {
-                    UI.alertBox('[!] ERRO', 'Campo com valor inválido (só número inteiro, ex: -60 ou 100).<br>Corrija o campo destacado em vermelho.', true);
+                    UI.alertBox('Erro', 'Campo com valor inválido (só número inteiro, ex: -60 ou 100).<br>Corrija o campo destacado em vermelho.', true);
                     firstInvalid.focus();
                     return;
                 }
                 if (!MacroBuilder.hasDuration()) {
-                    UI.alertBox('[!] ERRO', 'Preencha pelo menos a duração do Passo 1.', true);
+                    UI.alertBox('Erro', 'Preencha pelo menos a duração do Passo 1.', true);
                     return;
                 }
 
@@ -1709,15 +1940,15 @@
                     .then(ok => {
                         if (!ok) {
                             UI.log('[ERRO] COMANDO DE MACRO RECUSADO', true);
-                            UI.alertBox('[!] ERRO', 'O robô recusou a macro de teste.', true);
+                            UI.alertBox('Erro', 'O robô recusou a macro de teste.', true);
                             return;
                         }
                         UI.log('[OK] MACRO DISPARADA NO ROBÔ');
-                        UI.alertBox('MACRO DISPARADA', 'Comando enviado com sucesso.', false);
+                        UI.alertBox('Macro disparada', 'Comando enviado com sucesso.', false);
                     })
                     .catch(() => {
                         UI.log('[ERRO] ROBÔ NÃO RESPONDEU', true);
-                        UI.alertBox('NETWORK ERROR', 'Falha ao disparar macro.<br>Verifique a conexão Bluetooth.', true);
+                        UI.alertBox('Erro de rede', 'Falha ao disparar macro.<br>Verifique a conexão Bluetooth.', true);
                     });
             }
 
@@ -1729,7 +1960,7 @@
 
                 if (btn.classList.contains('selected')) {
                     btn.classList.remove('selected');
-                    State.tactic[category] = { val: '', label: 'NENHUM' };
+                    State.tactic[category] = { val: '', label: 'Nenhum' };
                     UI.log('CATEGORIA ' + category.toUpperCase() + ' DESMARCADA');
                     return;
                 }
@@ -1758,7 +1989,7 @@
                 const startDelay = readStartDelay();
                 document.getElementById('start-delay').classList.toggle('invalid', startDelay === null);
                 if (startDelay === null) {
-                    UI.alertBox('[!] ERRO', 'Atraso inicial inválido. Use um número inteiro de 0 a ' + START_DELAY_MAX_MS + ' ms.', true);
+                    UI.alertBox('Erro', 'Atraso inicial inválido. Use um número inteiro de 0 a ' + START_DELAY_MAX_MS + ' ms.', true);
                     UI.log('ERRO: ATRASO INICIAL INVÁLIDO', true);
                     return;
                 }
@@ -1772,7 +2003,7 @@
                 let reportHtml = `<div class="modal-chip btn-macro selected">${State.tactic.macro.label}</div>`;
                 if (State.tactic.direction.val) reportHtml += `<div class="modal-chip btn-direction selected">${State.tactic.direction.label}</div>`;
                 if (State.tactic.distance.val) reportHtml += `<div class="modal-chip btn-direction selected">${State.tactic.distance.label}</div>`;
-                if (startDelay > 0) reportHtml += `<div class="modal-chip btn-direction selected">ATRASO ${startDelay} MS</div>`;
+                if (startDelay > 0) reportHtml += `<div class="modal-chip btn-direction selected">Atraso ${startDelay} ms</div>`;
                 if (State.tactic.search.val) reportHtml += `<div class="modal-chip btn-search selected">${State.tactic.search.label}</div>`;
                 if (State.tactic.weapon.val) reportHtml += `<div class="modal-chip btn-weapon selected">${State.tactic.weapon.label}</div>`;
                 reportHtml += `<div class="modal-prompt">Transmitir parâmetros para o robô?</div>`;
@@ -1781,8 +2012,8 @@
                     title: 'CONFIRMAÇÃO TÁTICA',
                     bodyHtml: reportHtml,
                     actionsHtml: {
-                        html: `<button class="btn-abort" onclick="UI.closeModal()">ABORTAR</button>
-                               <button class="btn-confirm" onclick="Actions.transmitTactic()">TRANSMITIR</button>`,
+                        html: `<button class="btn-abort" onclick="UI.closeModal()">Abortar</button>
+                               <button class="btn-confirm" onclick="Actions.transmitTactic()">Transmitir</button>`,
                     },
                 });
             }
@@ -1814,7 +2045,7 @@
                         }
                     })
                     .catch(() => {
-                        UI.alertBox('NETWORK ERROR', 'Falha crítica de comunicação.<br><br>Verifique se o celular ainda está conectado por Bluetooth no robô.', true);
+                        UI.alertBox('Erro de rede', 'Falha crítica de comunicação.<br><br>Verifique se o celular ainda está conectado por Bluetooth no robô.', true);
                         UI.log('[ERRO FATAL] SEM RESPOSTA DO ROBÔ', true);
                     });
             }

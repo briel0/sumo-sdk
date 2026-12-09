@@ -24,9 +24,9 @@ namespace Config {
     // lado repete a mesma macro nas duas colunas. Para adicionar uma, crie a
     // macro aqui em cima e acrescente uma linha.
     static const Abertura ABERTURAS[] = {
-        {"FRENTÃO", MACRO_FRENTAO, MACRO_FRENTAO},
-        {"DIAGONAL", MACRO_DIAGONAL, MACRO_DIAGONAL},
-        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+        {"Frentão", MACRO_FRENTAO, MACRO_FRENTAO},
+        {"Diagonal", MACRO_DIAGONAL, MACRO_DIAGONAL},
+        {"Sem Saque", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
     };
 
 }

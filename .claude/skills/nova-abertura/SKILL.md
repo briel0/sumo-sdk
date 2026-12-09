@@ -33,12 +33,12 @@ static const MotionSequence MACRO_DIAGONAL_DIREITA = MACRO(
 Acrescente **uma linha**: nome que aparece no site, macro da esquerda, macro da direita.
 
 ```cpp
-{"DIAGONAL", MACRO_DIAGONAL_ESQUERDA, MACRO_DIAGONAL_DIREITA},
+{"Diagonal", MACRO_DIAGONAL_ESQUERDA, MACRO_DIAGONAL_DIREITA},
 ```
 
 - Abertura sem lado: a mesma macro nas duas colunas.
 - O site lista as aberturas na ordem da tabela, e o firmware monta a lista sozinho. Não existe JSON para editar.
-- Nomes em maiúsculas, sem aspas e sem barra invertida dentro.
+- Nome com a primeira letra de cada palavra maiúscula, conectivos (de, da, por, ao...) em minúsculo e siglas como IR mantidas: "Frentão Bolado", "Busca por Distância". Sem aspas e sem barra invertida dentro.
 - Para desligar uma abertura sem perder ela, comente a linha com `//`.
 - O perfil vai pelo BLE: se passar de 512 bytes o serial avisa no boot (`[BLE] Perfil do site`). O site atual lê em pedaços e funciona; só o app antigo corta. Prefira nomes curtos.
 
