@@ -21,7 +21,7 @@ git switch -c tipo/descricao-curta     # ex.: feat/abertura-diagonal-marola, twe
 
 Um assunto por commit. Mudança de comportamento do robô nunca vai junto com reorganização de código.
 
-Mensagem em português, no formato `tipo(escopo): o que mudou`:
+Mensagem em **inglês** (assunto e corpo), no formato `tipo(escopo): o que mudou`, no imperativo e sem ponto final:
 
 | Tipo | Quando |
 |---|---|
@@ -31,7 +31,7 @@ Mensagem em português, no formato `tipo(escopo): o que mudou`:
 | `refactor` | reorganização sem mudar o comportamento |
 | `docs`, `chore`, `ci`, `build` | documentação, limpeza, CI, platformio.ini |
 
-O escopo é o robô ou a parte: `tweak(smoker): ...`, `feat(rc): ...`. No corpo, explique **o porquê** e, em calibração, o valor antigo, o novo e o que foi testado.
+O escopo é o robô ou a parte: `tweak(smoker): lower line threshold`, `feat(rc): add L1 macro binding`. No corpo, explique **o porquê** e, em calibração, o valor antigo, o novo e o que foi testado.
 
 Antes de commitar, olhe o que vai entrar (`git status`, `git diff`). **Nunca** commite:
 - `platformio.local.ini` (configuração da sua máquina);
