@@ -6,6 +6,22 @@
 #include "RobotTypes.hpp"
 #include "TSSP4038.hpp"
 
+// Ids de busca que chegam do site (AutoStrategy::busca).
+enum Busca : int {
+    BUSCA_PADRAO = 1,
+    BUSCA_IR = 2,
+    BUSCA_PINBALL = 3,
+};
+
+// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
+// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
+// auto.cpp e acrescente uma linha aqui.
+static constexpr OpcaoBusca BUSCAS[] = {
+    {BUSCA_PADRAO, "BUSCA PADRAO"},
+    {BUSCA_IR, "BUSCA IR"},
+    {BUSCA_PINBALL, "BUSCA PINBALL"},
+};
+
 class SmokerAuto : public CombatStrategy {
   public:
     SmokerAuto(Drive &drive, WeaponSystem &weapons);
@@ -36,13 +52,6 @@ class SmokerAuto : public CombatStrategy {
     MotionPlayer _player;
 
     Direction _ultimoLado = Direction::Left;
-
-    // Ids de busca que chegam do site (AutoStrategy::busca).
-    enum Busca : int {
-        BUSCA_PADRAO = 1,
-        BUSCA_IR = 2,
-        BUSCA_PINBALL = 3,
-    };
 
     // BUSCA IR: mesma logica da PADRAO, mas quem decide sao os tres TSSP4038
     // no lugar dos JS40F, e o transistor do PIN_SENSOR_POWER fica desligado. O

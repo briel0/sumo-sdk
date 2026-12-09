@@ -1,8 +1,8 @@
 #pragma once
 #include "RobotTypes.hpp"
 
-// Arruela — a tática: aberturas, tabelas indexadas pelo id do site e o
-// perfil que o painel lê.
+// Arruela — as macros e as aberturas que aparecem no site
+// (ABERTURAS, no fim do arquivo).
 namespace Config {
 
     // Distância até o adversário na largada, escolhida no site. Nenhuma macro
@@ -64,31 +64,18 @@ namespace Config {
         {100, 100, 250}, 
         {100,-100,150});
 
-    // Tabela de macros mapeadas pelo ID que vem do site (0 = Frentão, 1 = Curvão, 2 = Sem Saque, 3 = Frentinha,
-    // 4 = Recuo, 5 = Curvinha, 6 = Revenge)
-    static const MotionSequence *const TABELA_MACROS_ESQ[] = {
-        &MACRO_FRENTAO, &MACRO_CURVAO_ESQUERDA,   &MACRO_SEM_SAQUE, &MACRO_FRENTINHA,
-        &MACRO_RECUO,   &MACRO_CURVINHA_ESQUERDA, &MACRO_REVENGE};
-
-    static const MotionSequence *const TABELA_MACROS_DIR[] = {
-        &MACRO_FRENTAO, &MACRO_CURVAO_DIREITA,   &MACRO_SEM_SAQUE, &MACRO_FRENTINHA,
-        &MACRO_RECUO,   &MACRO_CURVINHA_DIREITA, &MACRO_REVENGE};
-
-    // Sem indentação de propósito: essa string vai inteira pra uma BLE
-    // characteristic (BleConfigServer, CMD_GET_PROFILE) e o Bluedroid do
-    // ESP32 tem um teto rígido de ESP_GATT_MAX_ATTR_LEN = 600 bytes por
-    // characteristic — acima disso setValue() falha em silêncio (só loga
-    // erro) e o app lê o valor antigo. Indentado, esse mesmo JSON passava
-    // de 600 bytes com 6 macros + 5 buscas. Se for adicionar itens, prefira
-    // nomes curtos a reindentar.
-    // Formato compacto, sem espaço nenhum: em "macros" o id é a posição na lista
-    // (a mesma das TABELA_MACROS_*), e em "searches" cada item é [id, nome].
-    static constexpr const char *UI_PROFILE_JSON =
-        R"({"robot_name":"Arruela",)"
-        R"("macros":["FRENTÃO","CURVÃO","SEM SAQUE","FRENTINHA","RECUO","CURVINHA","REVENGE"],)"
-        R"("searches":[[1,"BUSCA PADRÃO"],[2,"BUSCA LENTA"],[3,"BUSCA POR DISTÂNCIA"],[4,"BUSCA GATO PRETO"],)"
-        R"([5,"BUSCA BALA TENSA"],[6,"BUSCA PINBALL"],)"
-        R"([7,"BUSCA PINBALL ASA"]],)"
-        R"("has_weapons":false})";
+    // Aberturas que aparecem no site, na ordem do site. Uma linha por abertura:
+    // nome no site, macro do lado esquerdo, macro do lado direito. Abertura sem
+    // lado repete a mesma macro nas duas colunas. Para adicionar uma, crie a
+    // macro aqui em cima e acrescente uma linha.
+    static const Abertura ABERTURAS[] = {
+        {"FRENTÃO", MACRO_FRENTAO, MACRO_FRENTAO},
+        {"CURVÃO", MACRO_CURVAO_ESQUERDA, MACRO_CURVAO_DIREITA},
+        {"SEM SAQUE", MACRO_SEM_SAQUE, MACRO_SEM_SAQUE},
+        {"FRENTINHA", MACRO_FRENTINHA, MACRO_FRENTINHA},
+        {"RECUO", MACRO_RECUO, MACRO_RECUO},
+        {"CURVINHA", MACRO_CURVINHA_ESQUERDA, MACRO_CURVINHA_DIREITA},
+        {"REVENGE", MACRO_REVENGE, MACRO_REVENGE},
+    };
 
 }

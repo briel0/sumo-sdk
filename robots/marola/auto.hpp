@@ -5,6 +5,27 @@
 #include "hardware/sensors/LDR.hpp"
 #include "hardware/sensors/QRE1113.hpp"
 
+// Ids de busca que chegam do site — aqui reaproveitados como escolha do
+// delay pra abrir a asa (unica config do Marola).
+enum Busca : int {
+    ASA_DELAY_100 = 1,
+    ASA_DELAY_500 = 2,
+    ASA_DELAY_100_GIRO = 3,
+    BUSCA_LINHA = 4,
+    BUSCA_LINHA_FRENTAO = 5,
+};
+
+// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
+// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
+// auto.cpp e acrescente uma linha aqui.
+static constexpr OpcaoBusca BUSCAS[] = {
+    {ASA_DELAY_100, "ASA 100MS"},
+    {ASA_DELAY_500, "ASA 500MS"},
+    {ASA_DELAY_100_GIRO, "ASA 100MS + GIRO"},
+    {BUSCA_LINHA, "BUSCA SENSOR DE LINHA"},
+    {BUSCA_LINHA_FRENTAO, "BUSCA SENSOR DE LINHA + FRENTAO"},
+};
+
 class MarolaAuto : public CombatStrategy {
   public:
     MarolaAuto(Drive &drive, WeaponSystem &weapons);
@@ -23,16 +44,6 @@ class MarolaAuto : public CombatStrategy {
     // Toca o giro inicial e as fugas de borda. E o unico dono dos motores
     // enquanto estiver ativo.
     MotionPlayer _player;
-
-    // Ids de busca que chegam do site — aqui reaproveitados como escolha do
-    // delay pra abrir a asa (unica config do Marola).
-    enum Busca : int {
-        ASA_DELAY_100 = 1,
-        ASA_DELAY_500 = 2,
-        ASA_DELAY_100_GIRO = 3,
-        BUSCA_LINHA = 4,
-        BUSCA_LINHA_FRENTAO = 5,
-    };
 
     unsigned long _atrasoAbrirAsaMs = 100;
     unsigned long _tempoEntradaCombate = 0;

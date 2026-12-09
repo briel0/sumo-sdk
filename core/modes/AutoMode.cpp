@@ -5,14 +5,11 @@
 #include "RobotTypes.hpp"
 #include <Arduino.h>
 
-// As duas tabelas sao indexadas pelo mesmo id vindo do site: precisam andar juntas.
-static_assert(sizeof(Config::TABELA_MACROS_ESQ) == sizeof(Config::TABELA_MACROS_DIR),
-              "TABELA_MACROS_ESQ e TABELA_MACROS_DIR precisam ter o mesmo numero de macros!");
-
 // Teto da espera antes da estrategia inicial (o mesmo do campo no site).
 static constexpr unsigned long ATRASO_INICIAL_MAX_MS = 5000;
 
-static constexpr int NUM_MACROS = (int)(sizeof(Config::TABELA_MACROS_ESQ) / sizeof(Config::TABELA_MACROS_ESQ[0]));
+// O id da abertura que vem do site é a posição dela no ABERTURAS do robô.
+static constexpr int NUM_MACROS = (int)(sizeof(Config::ABERTURAS) / sizeof(Config::ABERTURAS[0]));
 
 // A macro de abertura, já resolvida a partir do pacote do site.
 struct Opening {
@@ -46,8 +43,8 @@ static Opening buildOpening(const AutoStrategy &config) {
     // Espera parado antes da macro, digitada no site.
     const unsigned long startDelayMs = min((unsigned long)config.atrasoInicialMs, ATRASO_INICIAL_MAX_MS);
 
-    const MotionSequence *macro =
-        config.lado == Lado::Direita ? Config::TABELA_MACROS_DIR[macroIdx] : Config::TABELA_MACROS_ESQ[macroIdx];
+    const Abertura &abertura = Config::ABERTURAS[macroIdx];
+    const MotionSequence *macro = config.lado == Lado::Direita ? &abertura.direita : &abertura.esquerda;
     return {macro, distancePercent, startDelayMs};
 }
 

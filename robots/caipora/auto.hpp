@@ -5,6 +5,26 @@
 #include "RobotTypes.hpp"
 #include "ToFSensor.hpp"
 
+// Ids de busca que chegam do site (AutoStrategy::busca).
+// As OFENSIVAS sao as mesmas buscas; so muda o que o robo faz sem alvo
+// nenhum a vista (ver _velSemAlvo).
+enum Busca : int {
+    BUSCA_RAPIDA = 2, // RAPIDA DEFENSIVA
+    BUSCA_LENTA = 3,  // LENTA DEFENSIVA
+    BUSCA_RAPIDA_OFENSIVA = 4,
+    BUSCA_LENTA_OFENSIVA = 5,
+};
+
+// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
+// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
+// auto.cpp e acrescente uma linha aqui.
+static constexpr OpcaoBusca BUSCAS[] = {
+    {BUSCA_RAPIDA, "RÁPIDA DEFENSIVA"},
+    {BUSCA_LENTA, "LENTA DEFENSIVA"},
+    {BUSCA_RAPIDA_OFENSIVA, "RÁPIDA OFENSIVA"},
+    {BUSCA_LENTA_OFENSIVA, "LENTA OFENSIVA"},
+};
+
 class CaiporaAuto : public CombatStrategy {
   public:
     static constexpr int PIN_LDR = 39;
@@ -60,16 +80,6 @@ class CaiporaAuto : public CombatStrategy {
     uint16_t _leituraLateralEsq = SEM_LEITURA_MM;
     uint16_t _leituraFrenteDir = SEM_LEITURA_MM;
     uint16_t _leituraLateralDir = SEM_LEITURA_MM;
-
-    // Ids de busca que chegam do site (AutoStrategy::busca).
-    // As OFENSIVAS sao as mesmas buscas; so muda o que o robo faz sem alvo
-    // nenhum a vista (ver _velSemAlvo).
-    enum Busca : int {
-        BUSCA_RAPIDA = 2, // RAPIDA DEFENSIVA
-        BUSCA_LENTA = 3,  // LENTA DEFENSIVA
-        BUSCA_RAPIDA_OFENSIVA = 4,
-        BUSCA_LENTA_OFENSIVA = 5,
-    };
 
     // Sem alvo a vista: a DEFENSIVA fica parada esperando (0), a OFENSIVA
     // avanca reto nessa velocidade. Escolhido no configure().

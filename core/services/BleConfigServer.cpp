@@ -1,5 +1,7 @@
 #include "BleConfigServer.hpp"
 #include "Config.hpp"
+#include "ProfileJson.hpp"
+#include "auto.hpp"
 #include <Arduino.h>
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -48,7 +50,7 @@ namespace {
         CMD_GET_PROFILE_CHUNK = 0x08,
     };
 
-    // Quantos bytes do UI_PROFILE_JSON vão em cada resposta do
+    // Quantos bytes do perfil vão em cada resposta do
     // CMD_GET_PROFILE_CHUNK. Um valor de characteristic não passa de 512
     // bytes, e o perfil de um robô com muitas aberturas passa disso.
     constexpr size_t PROFILE_CHUNK_SIZE = 240;
@@ -94,9 +96,8 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
 
     switch(cmd) {
         case CMD_GET_PROFILE:
-            // UI_PROFILE_JSON é constexpr em flash — ponteiro direto é seguro,
             // setValue() copia o conteúdo, não guarda o ponteiro.
-            characteristic->setValue((uint8_t *)Config::UI_PROFILE_JSON, strlen(Config::UI_PROFILE_JSON));
+            characteristic->setValue((uint8_t *)_profileJson.c_str(), _profileJson.length());
             return;
 
         case CMD_GET_PROFILE_CHUNK: {
@@ -109,14 +110,14 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
                 ack = ACK_ERROR;
                 break;
             }
-            const size_t total = strlen(Config::UI_PROFILE_JSON);
+            const size_t total = _profileJson.length();
             const size_t offset = min((size_t)(buffer[1] | (buffer[2] << 8)), total);
             const size_t len = min(PROFILE_CHUNK_SIZE, total - offset);
 
             uint8_t chunk[2 + PROFILE_CHUNK_SIZE];
             chunk[0] = total & 0xff;
             chunk[1] = (total >> 8) & 0xff;
-            memcpy(chunk + 2, Config::UI_PROFILE_JSON + offset, len);
+            memcpy(chunk + 2, _profileJson.c_str() + offset, len);
             characteristic->setValue(chunk, 2 + len);
             return;
         }
@@ -217,6 +218,15 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
 }
 
 void BleConfigServer::begin() {
+    _profileJson = "";
+    montarPerfilJson(_profileJson, Config::ROBOT_NAME, Config::ABERTURAS,
+                     sizeof(Config::ABERTURAS) / sizeof(Config::ABERTURAS[0]), BUSCAS,
+                     sizeof(BUSCAS) / sizeof(BUSCAS[0]), Config::NUM_SERVOS > 0);
+    // O app antigo lê o perfil de uma vez só (CMD_GET_PROFILE), que corta em
+    // 512 bytes. O site atual lê em pedaços e não tem esse limite.
+    Serial.printf("[BLE] Perfil do site: %u bytes%s\n", (unsigned)_profileJson.length(),
+                  _profileJson.length() > 512 ? " (passa de 512: o app antigo corta)" : "");
+
     BLEDevice::init(Config::ROBOT_NAME);
 
     BLEServer *server = BLEDevice::createServer();
