@@ -1,9 +1,13 @@
 name: Build do firmware
 
-# Compila todos os envs do platformio.ini em cada push e PR. Não grava nada
-# no robô: só garante que nenhum perfil quebrou a compilação.
+# Compila todos os envs do platformio.ini em cada PR e em cada push na main.
+# Não grava nada no robô: só garante que nenhum perfil quebrou a compilação.
+# Push em outras branches não dispara: a branch de um PR já compila pelo
+# pull_request, e disparar pelos dois rodava tudo em dobro.
 on:
   push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 
@@ -46,3 +50,14 @@ jobs:
 
       - name: Compila ${{ matrix.env }}
         run: pio run -e ${{ matrix.env }}
+
+  # Único check exigido pelo ruleset da main. Resume a matriz num nome fixo:
+  # env novo no platformio.ini entra na matriz acima e já fica coberto, sem
+  # mexer no ruleset. always() faz ele rodar (e falhar) mesmo se um build caiu.
+  ci-ok:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos os builds passaram?
+        run: test "${{ needs.build.result }}" = "success"
