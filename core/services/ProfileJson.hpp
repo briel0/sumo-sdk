@@ -8,10 +8,11 @@
 // Em "macros" o id é a posição na lista, a mesma do ABERTURAS. Os nomes vão
 // como estão: não use aspas nem barra invertida neles.
 // Texto é qualquer string com += de const char* (String do Arduino, ou
-// std::string no teste do PC).
-template <class Texto>
+// std::string no teste do PC). Opcao é OpcaoBusca ou OpcaoBuscaFn: daqui só
+// saem o id e o nome.
+template <class Texto, class Opcao>
 void montarPerfilJson(Texto &out, const char *nomeRobo, const Abertura *aberturas, size_t numAberturas,
-                      const OpcaoBusca *buscas, size_t numBuscas, bool temArma) {
+                      const Opcao *buscas, size_t numBuscas, bool temArma) {
     out += "{\"robot_name\":\"";
     out += nomeRobo;
     out += "\",\"macros\":[";

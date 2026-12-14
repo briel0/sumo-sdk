@@ -8,7 +8,7 @@
 
 // Ids de busca que chegam do site (AutoStrategy::busca).
 // As OFENSIVAS sao as mesmas buscas; so muda o que o robo faz sem alvo
-// nenhum a vista (ver _velSemAlvo).
+// nenhum a vista (ver VEL_OFENSIVA).
 enum Busca : int {
     BUSCA_RAPIDA = 2, // RAPIDA DEFENSIVA
     BUSCA_LENTA = 3,  // LENTA DEFENSIVA
@@ -16,14 +16,14 @@ enum Busca : int {
     BUSCA_LENTA_OFENSIVA = 5,
 };
 
-// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
-// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
-// auto.cpp e acrescente uma linha aqui.
-static constexpr OpcaoBusca BUSCAS[] = {
-    {BUSCA_RAPIDA, "Rápida Defensiva"},
-    {BUSCA_LENTA, "Lenta Defensiva"},
-    {BUSCA_RAPIDA_OFENSIVA, "Rápida Ofensiva"},
-    {BUSCA_LENTA_OFENSIVA, "Lenta Ofensiva"},
+// Retrato dos sensores num ciclo do engage(): os quatro VL (mm, SEM_LEITURA_MM
+// se o sensor nao subiu) e o LDR (ADC).
+struct LeituraCaipora {
+    uint16_t frenteEsq;
+    uint16_t lateralEsq;
+    uint16_t frenteDir;
+    uint16_t lateralDir;
+    int ldr;
 };
 
 class CaiporaAuto : public CombatStrategy {
@@ -84,20 +84,35 @@ class CaiporaAuto : public CombatStrategy {
     uint16_t _leituraLateralDir = SEM_LEITURA_MM;
 
     // Sem alvo a vista: a DEFENSIVA fica parada esperando (0), a OFENSIVA
-    // avanca reto nessa velocidade. Escolhido no configure().
+    // avanca reto nessa velocidade.
     static inline Parametro VEL_OFENSIVA{"Busca", "Avanco sem alvo nas ofensivas (%)", "vel_ofensiva", 50, 0, 100};
-    int _velSemAlvo = 0;
 
-    // Mesmo esquema do ArruelaAuto: o configure() escolhe a função uma única vez
-    // e o engage() só desreferencia o ponteiro.
-    using BuscaFn = void (CaiporaAuto::*)(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq,
-                                          uint16_t leituraFrenteDir, uint16_t leituraLateralDir, int leituraLdr);
-    BuscaFn _buscaAtual = &CaiporaAuto::buscaRapida;
+    // Mesmo esquema do ArruelaAuto: o configure() acha a função no BUSCAS uma
+    // única vez e o engage() só desreferencia o ponteiro.
+    using BuscaFn = void (CaiporaAuto::*)(const LeituraCaipora &l);
+    BuscaFn _buscaAtual = &CaiporaAuto::buscaRapidaDefensiva;
 
-    void buscaRapida(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
-                     uint16_t leituraLateralDir, int leituraLdr);
-    void buscaLenta(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
-                    uint16_t leituraLateralDir, int leituraLdr);
+    // As quatro do site: cada uma e a RAPIDA ou a LENTA com a velocidade sem
+    // alvo da sua linha (0 na defensiva, VEL_OFENSIVA na ofensiva).
+    void buscaRapidaDefensiva(const LeituraCaipora &l);
+    void buscaLentaDefensiva(const LeituraCaipora &l);
+    void buscaRapidaOfensiva(const LeituraCaipora &l);
+    void buscaLentaOfensiva(const LeituraCaipora &l);
+
+    void buscaRapida(const LeituraCaipora &l, int velSemAlvo);
+    void buscaLenta(const LeituraCaipora &l, int velSemAlvo);
+
+  public:
+    // Buscas que aparecem no site, na ordem do site: id (do enum la em cima),
+    // nome e a funcao que roda. Para adicionar uma: crie o id no enum, escreva a
+    // funcao no auto.cpp e acrescente uma linha aqui. A primeira linha e a
+    // padrao: id desconhecido cai nela (escolherBusca).
+    static constexpr OpcaoBuscaFn<BuscaFn> BUSCAS[] = {
+        {BUSCA_RAPIDA, "Rápida Defensiva", &CaiporaAuto::buscaRapidaDefensiva},
+        {BUSCA_LENTA, "Lenta Defensiva", &CaiporaAuto::buscaLentaDefensiva},
+        {BUSCA_RAPIDA_OFENSIVA, "Rápida Ofensiva", &CaiporaAuto::buscaRapidaOfensiva},
+        {BUSCA_LENTA_OFENSIVA, "Lenta Ofensiva", &CaiporaAuto::buscaLentaOfensiva},
+    };
 };
 
 // O main_auto.cpp cria a estratégia por este nome.

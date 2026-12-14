@@ -16,19 +16,20 @@ enum Busca : int {
     BUSCA_LINHA_FRENTAO = 5,
 };
 
-// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
-// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
-// auto.cpp e acrescente uma linha aqui.
-static constexpr OpcaoBusca BUSCAS[] = {
-    {ASA_DELAY_100, "Asa 100 ms"},
-    {ASA_DELAY_500, "Asa 500 ms"},
-    {ASA_DELAY_100_GIRO, "Asa 100 ms + Giro"},
-    {BUSCA_LINHA, "Busca Sensor de Linha"},
-    {BUSCA_LINHA_FRENTAO, "Busca Sensor de Linha + Frentão"},
-};
-
 class MarolaAuto : public CombatStrategy {
   public:
+    // Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
+    // nome. Aqui cada id e so configuracao (nao uma funcao de busca), entao a
+    // tabela nao aponta pra funcao: para adicionar uma, crie o id no enum,
+    // trate ele no configure() do auto.cpp e acrescente uma linha aqui.
+    static constexpr OpcaoBusca BUSCAS[] = {
+        {ASA_DELAY_100, "Asa 100 ms"},
+        {ASA_DELAY_500, "Asa 500 ms"},
+        {ASA_DELAY_100_GIRO, "Asa 100 ms + Giro"},
+        {BUSCA_LINHA, "Busca Sensor de Linha"},
+        {BUSCA_LINHA_FRENTAO, "Busca Sensor de Linha + Frentão"},
+    };
+
     MarolaAuto(Drive &drive, WeaponSystem &weapons);
     void init() override;
     void configure(const AutoStrategy &cfg) override;
