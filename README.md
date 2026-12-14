@@ -17,7 +17,14 @@ Cada robô tem dois firmwares: **AUTO** (autônomo, configurado pelo celular via
 
 ## Como compilar e gravar
 
-Requer [PlatformIO](https://platformio.org/). Cada robô tem três *environments*:
+Para começar do zero:
+
+1. Instale o [Git](https://git-scm.com/downloads), o [VS Code](https://code.visualstudio.com) e, dentro do VS Code, a extensão **PlatformIO IDE** (ela instala o compilador e o resto sozinha).
+2. Instale o driver USB-serial da placa (CP210x ou CH340, depende do ESP32). Sem ele o computador não enxerga a porta na hora de gravar.
+3. Baixe o código: `git clone https://github.com/briel0/sumo-sdk.git`.
+4. No Windows, crie o `platformio.local.ini` (abaixo) antes do primeiro build.
+
+O primeiro build de cada env baixa o compilador e as bibliotecas e leva de 4 a 5 minutos; os seguintes são rápidos. Cada robô tem três *environments*:
 
 | Env | O que é |
 |---|---|
@@ -31,7 +38,7 @@ pio run -e arruela_rc -t upload     # RC da Arruela
 pio device monitor -b 115200
 ```
 
-O `Makefile` tem atalhos (`make caipora`, `make sensores-smoker`, `make monitor`...).
+O `Makefile` tem atalhos (`make caipora`, `make sensores-smoker`, `make monitor`...). No Windows o `make` não vem com o Git Bash; sem ele, use os comandos `pio` acima.
 
 **Windows:** crie na raiz um arquivo `platformio.local.ini` (ele fica fora do git) com:
 
@@ -104,8 +111,8 @@ Cada robô em `robots/<robo>/` tem sempre os mesmos arquivos:
 |---|---|
 | `robot.hpp` | A máquina: nome, pinos, motores, servos e sensores. |
 | `rc.hpp` | A pilotagem no RC: velocidade máxima, giro parado, curva e ré. |
-| `macros.hpp` | A tática: aberturas, tabelas de macros indexadas pelo id do site e o JSON que o site lê. |
-| `auto.hpp` / `auto.cpp` | A estratégia autônoma (buscas, ataque, fuga de borda). |
+| `macros.hpp` | As macros de movimento: as aberturas que aparecem no site (tabela `ABERTURAS`) e as fugas de borda. |
+| `auto.hpp` / `auto.cpp` | A estratégia autônoma: as buscas (tabela `BUSCAS`, que o site lista), o ataque e a fuga de borda. |
 | `sensor_test.cpp` | O firmware de bancada dos sensores (env `<robo>_sensores`). |
 
 O `caipora_rc/` não tem `auto` nem `sensor_test`: é só o perfil do RC do Caipora, que usa pinos e servo próprios.
@@ -146,7 +153,9 @@ O IR 3 para tudo e reinicia o robô em qualquer estado.
 
 ## Como adicionar um novo robô
 
-1. Copie a pasta de um robô parecido em `robots/` e ajuste o `robot.hpp` (nome, pinos, servos, sensores), o `rc.hpp` e o `macros.hpp` (aberturas e o JSON do site).
+Com o Claude Code, a skill `novo-robo` entrevista você sobre o robô (placa, motores, sensores, arma) e faz os passos abaixo. Na mão:
+
+1. Copie a pasta de um robô parecido em `robots/` e ajuste o `robot.hpp` (nome, pinos, servos, sensores), o `rc.hpp`, o `macros.hpp` (aberturas e fugas de borda) e o `sensor_test.cpp` (só os sensores que ele tem).
 2. Renomeie a estratégia no `auto.hpp`/`auto.cpp` (`MeuRoboAuto`), que implementa `CombatStrategy`. O construtor recebe `Drive&` e `WeaponSystem&` e repassa para a base. No fim do `auto.hpp`, aponte o `ActiveAuto` para ela:
    ```cpp
    using ActiveAuto = MeuRoboAuto;
@@ -165,7 +174,7 @@ O IR 3 para tudo e reinicia o robô em qualquer estado.
    extends = rc
    custom_robot = meurobo
    ```
-   Inclua o robô em `ROBOTS` no `Makefile`. Nada no `core/` precisa mudar.
+   Acrescente os três envs na `matrix.env` de `.github/workflows/build.yml` (sem isso o CI não compila o robô novo) e o robô em `ROBOTS` no `Makefile`. Nada no `core/` precisa mudar.
 4. Robô sem algum recurso declara isso no perfil (por exemplo `PIN_SENSOR_POWER = -1`), nunca com `#if` no código comum.
 
 ## Decisões de arquitetura
