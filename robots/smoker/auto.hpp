@@ -14,13 +14,12 @@ enum Busca : int {
     BUSCA_PINBALL = 3,
 };
 
-// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
-// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
-// auto.cpp e acrescente uma linha aqui.
-static constexpr OpcaoBusca BUSCAS[] = {
-    {BUSCA_PADRAO, "Busca Padrão"},
-    {BUSCA_IR, "Busca IR"},
-    {BUSCA_PINBALL, "Busca Pinball"},
+// Retrato do arco frontal num ciclo do engage(): dos JS40F, ou dos TSSP4038
+// na BUSCA IR (ver buscaUsaIr()).
+struct LeituraSmoker {
+    bool esq;
+    bool dir;
+    bool frente;
 };
 
 class SmokerAuto : public CombatStrategy {
@@ -54,14 +53,6 @@ class SmokerAuto : public CombatStrategy {
 
     Direction _ultimoLado = Direction::Left;
 
-    // BUSCA IR: mesma logica da PADRAO, mas quem decide sao os tres TSSP4038
-    // no lugar dos JS40F, e o transistor do PIN_SENSOR_POWER fica desligado. O
-    // configure() resolve isso uma unica vez, antes da largada.
-    bool _buscaIr = false;
-
-    // BUSCA PINBALL: usa os JS40F como a PADRAO; so troca a rotina de busca.
-    bool _pinball = false;
-
     // Nao arma nada aqui: quem abre a arma e o AutoMode na largada, conforme
     // a config do site. Decide busca/ataque frame a frame, igual a
     // BUSCA PADRAO do ArruelaAuto (mesma logica, so troca ToF/JS40F esq-dir
@@ -71,9 +62,34 @@ class SmokerAuto : public CombatStrategy {
     static inline Parametro VEL_BUSCA_GIRO{"Busca", "Giro da busca (%)", "vel_giro", 80, 0, 100};
     static inline Parametro VEL_ATAQUE_MAX{"Ataque", "Ataque (%)", "vel_ataque", 100, 0, 100};
 
-    void busca(bool viuEsq, bool viuDir);
-    void buscaPinball(bool viuEsq, bool viuDir);
+    // O configure() acha a funcao no BUSCAS uma unica vez e o engage() so
+    // desreferencia o ponteiro (mesmo esquema do ArruelaAuto).
+    using BuscaFn = void (SmokerAuto::*)(const LeituraSmoker &l);
+    BuscaFn _buscaAtual = &SmokerAuto::buscaPadrao;
+
+    void buscaPadrao(const LeituraSmoker &l);
+    // BUSCA IR: mesma logica da PADRAO, mas quem enxerga sao os tres TSSP4038
+    // no lugar dos JS40F, e o transistor do PIN_SENSOR_POWER fica desligado.
+    void buscaIr(const LeituraSmoker &l);
+    // BUSCA PINBALL: usa os JS40F como a PADRAO; so troca a rotina de busca.
+    void buscaPinball(const LeituraSmoker &l);
+
+    // A BUSCA IR muda o hardware (desliga os JS40F) e a fonte do retrato, entao
+    // o configure() e o engage() precisam saber se e ela.
+    bool buscaUsaIr() const;
+
     void ataque();
+
+  public:
+    // Buscas que aparecem no site, na ordem do site: id (do enum la em cima),
+    // nome e a funcao que roda. Para adicionar uma: crie o id no enum, escreva a
+    // funcao no auto.cpp e acrescente uma linha aqui. A primeira linha e a
+    // padrao: id desconhecido cai nela (escolherBusca).
+    static constexpr OpcaoBuscaFn<BuscaFn> BUSCAS[] = {
+        {BUSCA_PADRAO, "Busca Padrão", &SmokerAuto::buscaPadrao},
+        {BUSCA_IR, "Busca IR", &SmokerAuto::buscaIr},
+        {BUSCA_PINBALL, "Busca Pinball", &SmokerAuto::buscaPinball},
+    };
 };
 
 // O main_auto.cpp cria a estratégia por este nome.

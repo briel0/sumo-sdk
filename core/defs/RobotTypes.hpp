@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 
 // Esta struct é apenas um envelope de dados. Não aciona hardware nenhum.
@@ -63,11 +64,35 @@ struct Abertura {
 };
 
 // Uma busca do site: o id que chega em AutoStrategy::busca e o nome que
-// aparece lá. As buscas de cada robô ficam no BUSCAS do auto.hpp dele.
+// aparece lá. As buscas de cada robô ficam no BUSCAS da classe do auto.hpp dele.
+// Robô cuja busca é só configuração (Marola) usa esta forma.
 struct OpcaoBusca {
     int id;
     const char *nome;
 };
+
+// Mesma coisa, ligada à função que executa a busca: Fn é o ponteiro de método
+// do robô (ex.: void (ArruelaAuto::*)(const Leitura &)). Com isso a tabela é a
+// única fonte da busca — id, nome no site e código — e o configure() não
+// precisa de switch.
+template <class Fn>
+struct OpcaoBuscaFn {
+    int id;
+    const char *nome;
+    Fn fn;
+};
+
+// Acha o id que veio do site na tabela. Id desconhecido cai na PRIMEIRA linha:
+// nunca deixa o robô sem busca. Por isso a primeira linha é a busca padrão.
+template <class Opcao, size_t N>
+const Opcao &escolherBusca(const Opcao (&buscas)[N], int id) {
+    for(const Opcao &b : buscas) {
+        if(b.id == id) {
+            return b;
+        }
+    }
+    return buscas[0];
+}
 
 struct BotaoMacro {
     Botao botao;

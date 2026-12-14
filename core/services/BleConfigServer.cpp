@@ -311,8 +311,8 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
 void BleConfigServer::begin() {
     _profileJson = "";
     montarPerfilJson(_profileJson, Config::ROBOT_NAME, Config::ABERTURAS,
-                     sizeof(Config::ABERTURAS) / sizeof(Config::ABERTURAS[0]), BUSCAS,
-                     sizeof(BUSCAS) / sizeof(BUSCAS[0]), Config::NUM_SERVOS > 0);
+                     sizeof(Config::ABERTURAS) / sizeof(Config::ABERTURAS[0]), ActiveAuto::BUSCAS,
+                     sizeof(ActiveAuto::BUSCAS) / sizeof(ActiveAuto::BUSCAS[0]), Config::NUM_SERVOS > 0);
     // O app antigo lê o perfil de uma vez só (CMD_GET_PROFILE), que corta em
     // 512 bytes. O site atual lê em pedaços e não tem esse limite.
     Serial.printf("[BLE] Perfil do site: %u bytes%s\n", (unsigned)_profileJson.length(),

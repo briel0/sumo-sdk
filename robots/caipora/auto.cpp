@@ -42,30 +42,7 @@ void CaiporaAuto::configure(const AutoStrategy &cfg) {
     // busca comeca pela direita.
     _ultimoLado = cfg.lado == Lado::Direita ? Direction::Left : Direction::Right;
 
-    // Id desconhecido cai na RAPIDA pelo default — nunca deixa o robô sem busca.
-    _velSemAlvo = 0;
-
-    switch(cfg.busca) {
-        case BUSCA_LENTA_OFENSIVA:
-            _buscaAtual = &CaiporaAuto::buscaLenta;
-            _velSemAlvo = VEL_OFENSIVA;
-            Serial.println("[CAIPORA] Busca LENTA OFENSIVA.");
-            break;
-        case BUSCA_RAPIDA_OFENSIVA:
-            _buscaAtual = &CaiporaAuto::buscaRapida;
-            _velSemAlvo = VEL_OFENSIVA;
-            Serial.println("[CAIPORA] Busca RAPIDA OFENSIVA.");
-            break;
-        case BUSCA_LENTA:
-            _buscaAtual = &CaiporaAuto::buscaLenta;
-            Serial.println("[CAIPORA] Busca LENTA DEFENSIVA.");
-            break;
-        case BUSCA_RAPIDA:
-        default:
-            _buscaAtual = &CaiporaAuto::buscaRapida;
-            Serial.println("[CAIPORA] Busca RAPIDA DEFENSIVA.");
-            break;
-    }
+    _buscaAtual = escolherBusca(BUSCAS, cfg.busca).fn;
 }
 
 void CaiporaAuto::engage() {
@@ -85,33 +62,53 @@ void CaiporaAuto::engage() {
         _leituraLateralDir = _lateralDirOk ? _vlLateralDir.readRaw() : SEM_LEITURA_MM;
     }
 
-    // 3. LDR faz o papel do JS40F frontal do Arruela: abaixo do limiar, algo
+    LeituraCaipora l;
+    l.frenteEsq = _leituraFrenteEsq;
+    l.lateralEsq = _leituraLateralEsq;
+    l.frenteDir = _leituraFrenteDir;
+    l.lateralDir = _leituraLateralDir;
+    // LDR faz o papel do JS40F frontal do Arruela: abaixo do limiar, algo
     // bloqueou a luz de cima — alvo na cara.
-    int leituraLdr = _ldr.readRaw();
+    l.ldr = _ldr.readRaw();
 
-    (this->*_buscaAtual)(_leituraFrenteEsq, _leituraLateralEsq, _leituraFrenteDir, _leituraLateralDir, leituraLdr);
+    (this->*_buscaAtual)(l);
 }
 
-void CaiporaAuto::buscaRapida(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
-                              uint16_t leituraLateralDir, int leituraLdr) {
+void CaiporaAuto::buscaRapidaDefensiva(const LeituraCaipora &l) {
+    buscaRapida(l, 0);
+}
 
-    if(leituraLdr < LIMIAR_LDR) {
+void CaiporaAuto::buscaLentaDefensiva(const LeituraCaipora &l) {
+    buscaLenta(l, 0);
+}
+
+void CaiporaAuto::buscaRapidaOfensiva(const LeituraCaipora &l) {
+    buscaRapida(l, VEL_OFENSIVA);
+}
+
+void CaiporaAuto::buscaLentaOfensiva(const LeituraCaipora &l) {
+    buscaLenta(l, VEL_OFENSIVA);
+}
+
+void CaiporaAuto::buscaRapida(const LeituraCaipora &l, int velSemAlvo) {
+
+    if(l.ldr < LIMIAR_LDR) {
         _drive.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
         return;
     }
 
-    if(leituraFrenteEsq <= 500 && leituraFrenteDir <= 500) {
+    if(l.frenteEsq <= 500 && l.frenteDir <= 500) {
         _drive.setSpeed(50, 50);
         return;
     }
 
-    if(leituraFrenteEsq <= 500) {
+    if(l.frenteEsq <= 500) {
         _drive.spin(Direction::Left, 55);
         _ultimoLado = Direction::Left;
         return;
     }
 
-    if(leituraFrenteDir <= 500) {
+    if(l.frenteDir <= 500) {
         _drive.spin(Direction::Right, 55);
         _ultimoLado = Direction::Right;
         return;
@@ -119,29 +116,28 @@ void CaiporaAuto::buscaRapida(uint16_t leituraFrenteEsq, uint16_t leituraLateral
 
     _drive.spin(_ultimoLado, 50);
 
-    _drive.setSpeed(_velSemAlvo, _velSemAlvo);
+    _drive.setSpeed(velSemAlvo, velSemAlvo);
 }
 
-void CaiporaAuto::buscaLenta(uint16_t leituraFrenteEsq, uint16_t leituraLateralEsq, uint16_t leituraFrenteDir,
-                             uint16_t leituraLateralDir, int leituraLdr) {
+void CaiporaAuto::buscaLenta(const LeituraCaipora &l, int velSemAlvo) {
 
-    if(leituraLdr < LIMIAR_LDR) {
+    if(l.ldr < LIMIAR_LDR) {
         _drive.setSpeed(VEL_ATAQUE, VEL_ATAQUE);
         return;
     }
 
-    if(leituraFrenteEsq <= 500 && leituraFrenteDir <= 500) {
+    if(l.frenteEsq <= 500 && l.frenteDir <= 500) {
         _drive.setSpeed(35, 35);
         return;
     }
 
-    if(leituraFrenteEsq <= 500) {
+    if(l.frenteEsq <= 500) {
         _drive.spin(Direction::Left, 55);
         _ultimoLado = Direction::Left;
         return;
     }
 
-    if(leituraFrenteDir <= 500) {
+    if(l.frenteDir <= 500) {
         _drive.spin(Direction::Right, 55);
         _ultimoLado = Direction::Right;
         return;
@@ -149,7 +145,7 @@ void CaiporaAuto::buscaLenta(uint16_t leituraFrenteEsq, uint16_t leituraLateralE
 
     _drive.spin(_ultimoLado, 50);
 
-    _drive.setSpeed(_velSemAlvo, _velSemAlvo);
+    _drive.setSpeed(velSemAlvo, velSemAlvo);
 }
 
 String CaiporaAuto::getSensorStatusJSON() {

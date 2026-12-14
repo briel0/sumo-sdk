@@ -30,28 +30,10 @@ void SmokerAuto::configure(const AutoStrategy &cfg) {
     // busca comeca pela direita.
     _ultimoLado = cfg.lado == Lado::Direita ? Direction::Left : Direction::Right;
 
-    // Id desconhecido cai na PADRAO pelo default — nunca deixa o robô sem busca.
-    switch(cfg.busca) {
-        case BUSCA_IR:
-            _buscaIr = true;
-            _pinball = false;
-            digitalWrite(Config::PIN_SENSOR_POWER, LOW);
-            Serial.println("[SMOKER] Busca IR.");
-            break;
-        case BUSCA_PINBALL:
-            _buscaIr = false;
-            _pinball = true;
-            digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
-            Serial.println("[SMOKER] Busca PINBALL.");
-            break;
-        case BUSCA_PADRAO:
-        default:
-            _buscaIr = false;
-            _pinball = false;
-            digitalWrite(Config::PIN_SENSOR_POWER, HIGH);
-            Serial.println("[SMOKER] Busca PADRAO.");
-            break;
-    }
+    _buscaAtual = escolherBusca(BUSCAS, cfg.busca).fn;
+
+    // So a BUSCA IR desliga os JS40F: o IR que eles emitem cegaria os TSSP4038.
+    digitalWrite(Config::PIN_SENSOR_POWER, buscaUsaIr() ? LOW : HIGH);
 }
 
 void SmokerAuto::engage() {
@@ -80,62 +62,63 @@ void SmokerAuto::engage() {
         return;
     }
 
-    bool viuEsq = _sensorEsq.hasTarget();
-    bool viuDir = _sensorDir.hasTarget();
-    bool viuFrente = _sensorFrontal.hasTarget();
-
-    bool irEsq = _irEsq.hasSignal();
-    bool irDir = _irDir.hasSignal();
-    bool irFrente = _irFrontal.hasSignal();
-
     // BUSCA IR: os JS40F estão sem alimentação, então quem enxerga são os IRs.
-    if(_buscaIr) {
-        viuEsq = irEsq;
-        viuDir = irDir;
-        viuFrente = irFrente;
+    LeituraSmoker l;
+    if(buscaUsaIr()) {
+        l.esq = _irEsq.hasSignal();
+        l.dir = _irDir.hasSignal();
+        l.frente = _irFrontal.hasSignal();
+    }
+    else {
+        l.esq = _sensorEsq.hasTarget();
+        l.dir = _sensorDir.hasTarget();
+        l.frente = _sensorFrontal.hasTarget();
     }
 
-    if(viuEsq)
+    if(l.esq)
         _ultimoLado = Direction::Left;
-    else if(viuDir)
+    else if(l.dir)
         _ultimoLado = Direction::Right;
 
+    (this->*_buscaAtual)(l);
+}
+
+bool SmokerAuto::buscaUsaIr() const {
+    return _buscaAtual == &SmokerAuto::buscaIr;
+}
+
+void SmokerAuto::buscaPadrao(const LeituraSmoker &l) {
     // Frontal manda: alvo na frente ataca reto, sem girar.
-    // TESTE: a PINBALL esta sem ataque — tirar o !_pinball pra religar.
-    if(viuFrente && !_pinball) {
+    if(l.frente) {
         ataque();
         return;
     }
-
-    if(_pinball) {
-        buscaPinball(viuEsq, viuDir);
-        return;
-    }
-
-    busca(viuEsq, viuDir);
-}
-
-void SmokerAuto::busca(bool viuEsq, bool viuDir) {
-    if(viuEsq) {
+    if(l.esq) {
         _drive.spin(Direction::Left, VEL_BUSCA_GIRO);
         return;
     }
-    if(viuDir) {
+    if(l.dir) {
         _drive.spin(Direction::Right, VEL_BUSCA_GIRO);
         return;
     }
 
-
     _drive.spin(_ultimoLado, 45);
 }
 
-// Copia da busca() — ponto de partida da PINBALL, ainda sem comportamento proprio.
-void SmokerAuto::buscaPinball(bool viuEsq, bool viuDir) {
-    if(viuEsq) {
+// A diferenca da PADRAO esta no retrato (IR no lugar dos JS40F), montado
+// pelo engage(); a decisao e a mesma.
+void SmokerAuto::buscaIr(const LeituraSmoker &l) {
+    buscaPadrao(l);
+}
+
+// Copia da PADRAO — ponto de partida da PINBALL, ainda sem comportamento proprio.
+// TESTE: a PINBALL esta sem ataque — religar o "if(l.frente) ataque()" da PADRAO.
+void SmokerAuto::buscaPinball(const LeituraSmoker &l) {
+    if(l.esq) {
         _drive.spin(Direction::Left, VEL_BUSCA_GIRO);
         return;
     }
-    if(viuDir) {
+    if(l.dir) {
         _drive.spin(Direction::Right, VEL_BUSCA_GIRO);
         return;
     }

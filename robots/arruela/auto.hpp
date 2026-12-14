@@ -18,14 +18,16 @@ enum Busca : int {
     BUSCA_PINBALL_ASA = 7,
 };
 
-// Buscas que aparecem no site, na ordem do site: o id (do enum acima) e o
-// nome. Para adicionar uma, crie o id no enum, trate ele no configure() do
-// auto.cpp e acrescente uma linha aqui.
-static constexpr OpcaoBusca BUSCAS[] = {
-    {BUSCA_PADRAO, "Busca Padrão"},           {BUSCA_LENTA, "Busca Lenta"},
-    {BUSCA_TOF, "Busca por Distância"},       {BUSCA_GATO_PRETO, "Busca Gato Preto"},
-    {BUSCA_BALA_TENSA, "Busca Bala Tensa"},   {BUSCA_PINBALL, "Busca Pinball"},
-    {BUSCA_PINBALL_ASA, "Busca Pinball Asa"},
+// Retrato dos sensores de busca num ciclo do engage(). Toda busca recebe o
+// mesmo retrato, entao nenhuma le sensor por conta propria.
+struct Leitura {
+    bool esq;
+    bool dir;
+    bool frente;
+    // Ultima distancia do VL53L0X em mm. Fica em ToFSensor::INVALID_READING_MM
+    // quando o sensor nao subiu, a busca nao usa ToF ou a medicao falhou — acima
+    // de qualquer limiar, entao "distMm < limiar" ja descarta tudo isso.
+    uint16_t distMm;
 };
 
 class ArruelaAuto : public CombatStrategy {
@@ -61,22 +63,24 @@ class ArruelaAuto : public CombatStrategy {
     // BUSCA PINBALL: avanco reto enquanto nao ve ninguem
     static inline Parametro VEL_PINBALL{"Busca", "Avanco do pinball (%)", "vel_pinball", 45, 0, 100};
     static inline Parametro VEL_ATAQUE_MAX{"Ataque", "Ataque (%)", "vel_ataque", 100, 0, 100};
-    static inline Parametro VEL_ATAQUE_REDUZIDA{"Ataque", "Roda de dentro na correcao (%)", "vel_ataque_red", 60, 0,
-                                                100};
+    static inline Parametro VEL_ATAQUE_REDUZIDA{"Ataque", "Roda de dentro na correcao (%)", "vel_ataque_red", 60, 0, 100};
 
     // BUSCA_TOF: so ataca com o VL53L0X enxergando alvo abaixo deste limiar.
     static inline Parametro LIMIAR_TOF_MM{"Sensores", "Distancia de ataque do ToF (mm)", "tof_mm", 200, 0, 2000};
 
     // Espacamento entre leituras do ToF. Precisa ser maior que o orcamento de
     // 20ms configurado no ToFSensor, senao a leitura gira no I2C esperando amostra.
-    static inline Parametro INTERVALO_TOF_MS{"Sensores", "Intervalo entre leituras do ToF (ms)", "tof_ms", 25, 21,
-                                             1000};
+    static inline Parametro INTERVALO_TOF_MS{"Sensores", "Intervalo entre leituras do ToF (ms)", "tof_ms", 25, 21, 1000};
 
+    // Cache da leitura espacada do ToF: o engage() so le de novo depois de
+    // INTERVALO_TOF_MS. Guarda a distancia crua, e nao "viu alvo", porque cada
+    // busca compara com o proprio limiar (GATO PRETO usa outro).
     unsigned long _ultimaLeituraToF = 0;
+    uint16_t _distanciaMm = ToFSensor::INVALID_READING_MM;
 
-    bool _toFViuAlvo = false;
-    // Resultado do init() do VL53L0X. Se o sensor nao subiu, a BUSCA_TOF nunca
-    // atacaria (todo hasTargetWithin() daria timeout), entao o configure() a recusa.
+    // Resultado do init() do VL53L0X. Se o sensor nao subiu, toda leitura
+    // esperaria o timeout do I2C, entao o engage() nem le, e as buscas que
+    // dependem dele caem na PADRAO por conta propria.
     bool _toFOk = false;
 
     // BUSCA_GATO_PRETO: por esse tanto de tempo so alinha com os JS40F (sem
@@ -94,27 +98,50 @@ class ArruelaAuto : public CombatStrategy {
     int _batidasLinha = 0;
 
     // Cada busca do site e uma funcao propria com esta assinatura, e ela recebe o
-    // frame inteiro — inclusive viuFrente. Isso e de proposito: quando atacar e
+    // retrato inteiro — inclusive o frontal. Isso e de proposito: quando atacar e
     // decisao do modo, nao regra global, e e o que deixa a BUSCA_TOF ignorar o
-    // JS40F frontal. O configure() escolhe a funcao uma unica vez; o engage()
-    // so desreferencia o ponteiro, entao nao existe switch de id dentro do loop.
-    using BuscaFn = void (ArruelaAuto::*)(bool viuEsq, bool viuDir, bool viuFrente);
+    // JS40F frontal. O configure() acha a funcao no BUSCAS uma unica vez; o
+    // engage() so desreferencia o ponteiro.
+    using BuscaFn = void (ArruelaAuto::*)(const Leitura &l);
     BuscaFn _buscaAtual = &ArruelaAuto::buscaPadrao;
 
-    void buscaPadrao(bool viuEsq, bool viuDir, bool viuFrente);
-    void buscaLenta(bool viuEsq, bool viuDir, bool viuFrente);
-    void buscaPinball(bool viuEsq, bool viuDir, bool viuFrente);
-    void buscaPinballAsa(bool viuEsq, bool viuDir, bool viuFrente);
-    void buscaToF(bool viuEsq, bool viuDir, bool viuFrente);
-    void buscaGatoPreto(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaPadrao(const Leitura &l);
+    void buscaLenta(const Leitura &l);
+    void buscaPinball(const Leitura &l);
+    void buscaPinballAsa(const Leitura &l);
+    void buscaToF(const Leitura &l);
+    void buscaGatoPreto(const Leitura &l);
 
-    // BUSCA_BALA_TENSA: mesma deteccao da BUSCA_TOF (reaproveita LIMIAR_TOF_MM,
-    // INTERVALO_TOF_MS e o cache _ultimaLeituraToF/_toFViuAlvo), mas em vez de
-    // atacar reto na confirmacao ela dispara uma MACRO_CURVINHA (Config.hpp)
+    // BUSCA_BALA_TENSA: mesma deteccao da BUSCA_TOF (LIMIAR_TOF_MM), mas em vez
+    // de atacar reto na confirmacao ela dispara uma MACRO_CURVINHA (Config.hpp)
     // pro ultimo lado conhecido, via _player.
-    void buscaBalaTensa(bool viuEsq, bool viuDir, bool viuFrente);
+    void buscaBalaTensa(const Leitura &l);
 
-    void ataque(bool viuEsq, bool viuDir, bool viuFrente);
+    // So as buscas que olham o ToF pagam a leitura no I2C. Compara o ponteiro
+    // em vez de guardar um flag, entao o GATO PRETO para de ler sozinho quando
+    // passa a luta pra PADRAO.
+    bool buscaUsaToF() const;
+
+    // Varredura comum a todas as buscas quando nao ha alvo na frente: lateral
+    // orienta o giro, sem nada gira pro ultimo lado conhecido.
+    void girarProcurando(const Leitura &l, int vel);
+
+    void ataque(const Leitura &l);
+
+  public:
+    // Buscas que aparecem no site, na ordem do site: id (do enum la em cima),
+    // nome e a funcao que roda. Para adicionar uma: crie o id no enum, escreva a
+    // funcao no auto.cpp e acrescente uma linha aqui. A primeira linha e a
+    // padrao: id desconhecido cai nela (escolherBusca).
+    static constexpr OpcaoBuscaFn<BuscaFn> BUSCAS[] = {
+        {BUSCA_PADRAO, "Busca Padrão", &ArruelaAuto::buscaPadrao},
+        {BUSCA_LENTA, "Busca Lenta", &ArruelaAuto::buscaLenta},
+        {BUSCA_TOF, "Busca por Distância", &ArruelaAuto::buscaToF},
+        {BUSCA_GATO_PRETO, "Busca Gato Preto", &ArruelaAuto::buscaGatoPreto},
+        {BUSCA_BALA_TENSA, "Busca Bala Tensa", &ArruelaAuto::buscaBalaTensa},
+        {BUSCA_PINBALL, "Busca Pinball", &ArruelaAuto::buscaPinball},
+        {BUSCA_PINBALL_ASA, "Busca Pinball Asa", &ArruelaAuto::buscaPinballAsa},
+    };
 };
 // O main_auto.cpp cria a estratégia por este nome.
 using ActiveAuto = ArruelaAuto;
