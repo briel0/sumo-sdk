@@ -52,6 +52,13 @@ Na descrição do PR: o que mudou, por quê, em qual robô, e **como foi testado
 - O GitHub Actions compila os 12 envs no PR. Todos precisam ficar verdes. Se um falhar, abra o log do job, corrija na mesma branch e dê push de novo: o PR atualiza sozinho.
 - Um dono do código precisa aprovar. Push novo depois da aprovação derruba a aprovação: peça de novo.
 - Quem dá o merge é quem aprovou, ou você depois da aprovação. Nunca use `--admin` para pular a aprovação.
+- **Exceção: PR do dono do repo** (o único em `.github/CODEOWNERS`). O GitHub não deixa ninguém aprovar o próprio PR, então o dono passa por cima da aprovação, nunca do CI. O ruleset exige o check `ci-ok` (que resume os 12 builds). Ele permite bypass só pelo PR, nunca com push direto na main. O merge espera o CI e entra:
+
+  ```
+  gh pr checks --watch && gh pr merge --admin --merge --delete-branch
+  ```
+
+  Um agente de IA só roda isso quando o dono pedir o merge daquele PR.
 
 ## 5. Depois do merge
 
