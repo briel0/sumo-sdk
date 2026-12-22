@@ -12,7 +12,8 @@
 // saem o id e o nome.
 template <class Texto, class Opcao>
 void montarPerfilJson(Texto &out, const char *nomeRobo, const Abertura *aberturas, size_t numAberturas,
-                      const Opcao *buscas, size_t numBuscas, bool temArma) {
+                      const Opcao *buscas, size_t numBuscas, bool temArma, const char *const *testes = nullptr,
+                      size_t numTestes = 0) {
     out += "{\"robot_name\":\"";
     out += nomeRobo;
     out += "\",\"macros\":[";
@@ -28,6 +29,12 @@ void montarPerfilJson(Texto &out, const char *nomeRobo, const Abertura *abertura
         out += id;
         out += buscas[i].nome;
         out += "\"]";
+    }
+    out += "],\"tests\":[";
+    for(size_t i = 0; i < numTestes; i++) {
+        out += i > 0 ? ",\"" : "\"";
+        out += testes[i];
+        out += "\"";
     }
     out += "],\"has_weapons\":";
     out += temArma ? "true}" : "false}";

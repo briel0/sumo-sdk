@@ -31,6 +31,13 @@ neutro: sem lado e distância média.
 O rádio vive só enquanto o robô escolhe a estratégia. Quando o pacote chega,
 o `AutoMode` dá 500 ms para a resposta sair e desliga o BLE antes da largada.
 
+## Testes de bancada por robô
+
+Um robô com testes próprios os declara na estratégia (`numTestes`,
+`nomeTeste`, `rodarTeste`...), e o site monta os botões a partir do perfil. O
+resultado é uma lista de pares nome e valor, então um teste novo não mexe no
+`core/` nem no site. Cabe em uma leitura (500 bytes).
+
 ## Duas tasks: Bluedroid e loop()
 
 Os callbacks do BLE rodam na task do Bluedroid, não na do `loop()`. Por isso:

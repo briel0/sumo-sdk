@@ -56,6 +56,9 @@ namespace {
         CMD_SET_PARAM = 0x0A,        // tam:u8, chave, valor:i32 -> ack (vale na hora, sem salvar)
         CMD_SAVE_PARAMS = 0x0B,      // -> ack (grava na NVS)
         CMD_RESET_PARAM = 0x0C,      // tam:u8, chave -> ack (tam 0 = todos; sem salvar)
+        // Testes de bancada do robô (CombatStrategy).
+        CMD_ROBOT_TEST = 0x0D,       // iniciar:u8, indice:u8 -> ack
+        CMD_GET_TEST_RESULT = 0x0E,  // -> JSON do último resultado
     };
 
     // Quantos bytes do perfil vão em cada resposta do
@@ -107,7 +110,9 @@ namespace {
     // Cópia do JSON de sensores feita dentro da seção crítica abaixo.
     char s_sensorSnapshot[512];
 
-    // _testReadoutJson é escrita no loop() e lida na task do Bluedroid:
+    char s_resultSnapshot[512];
+
+    // _testReadoutJson e _testResultJson são escritas no loop() e lida na task do Bluedroid:
     // String não é thread-safe (ver docs/decisoes.md).
     portMUX_TYPE s_readoutMux = portMUX_INITIALIZER_UNLOCKED;
 
@@ -221,6 +226,22 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
             characteristic->setValue((uint8_t *)s_sensorSnapshot, strlen(s_sensorSnapshot));
             return;
 
+        case CMD_ROBOT_TEST:
+            if(bufferSize < 3 || buffer[2] >= _numTests || !_robotTestCallback) {
+                ack = ACK_ERROR;
+                break;
+            }
+            _robotTestCallback(buffer[1] == 1, buffer[2]);
+            break;
+
+        case CMD_GET_TEST_RESULT:
+            portENTER_CRITICAL(&s_readoutMux);
+            strncpy(s_resultSnapshot, _testResultJson.c_str(), sizeof(s_resultSnapshot) - 1);
+            s_resultSnapshot[sizeof(s_resultSnapshot) - 1] = '\0';
+            portEXIT_CRITICAL(&s_readoutMux);
+            characteristic->setValue((uint8_t *)s_resultSnapshot, strlen(s_resultSnapshot));
+            return;
+
         case CMD_SET_STRATEGY:
             if(bufferSize < 5) {
                 ack = ACK_ERROR;
@@ -312,7 +333,8 @@ void BleConfigServer::begin() {
     _profileJson = "";
     montarPerfilJson(_profileJson, Config::ROBOT_NAME, Config::ABERTURAS,
                      sizeof(Config::ABERTURAS) / sizeof(Config::ABERTURAS[0]), ActiveAuto::BUSCAS,
-                     sizeof(ActiveAuto::BUSCAS) / sizeof(ActiveAuto::BUSCAS[0]), Config::NUM_SERVOS > 0);
+                     sizeof(ActiveAuto::BUSCAS) / sizeof(ActiveAuto::BUSCAS[0]), Config::NUM_SERVOS > 0, _testNames,
+                     _numTests);
     // O app antigo lê o perfil de uma vez só (CMD_GET_PROFILE), que corta em
     // 512 bytes. O site atual lê em pedaços e não tem esse limite.
     Serial.printf("[BLE] Perfil do site: %u bytes%s\n", (unsigned)_profileJson.length(),
@@ -362,6 +384,12 @@ void BleConfigServer::update() {
 void BleConfigServer::setTestReadout(const String &json) {
     portENTER_CRITICAL(&s_readoutMux);
     _testReadoutJson = json;
+    portEXIT_CRITICAL(&s_readoutMux);
+}
+
+void BleConfigServer::setTestResult(const String &json) {
+    portENTER_CRITICAL(&s_readoutMux);
+    _testResultJson = json;
     portEXIT_CRITICAL(&s_readoutMux);
 }
 

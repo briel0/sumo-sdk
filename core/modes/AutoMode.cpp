@@ -92,6 +92,7 @@ void AutoMode::run(bool irStart, bool irReady) {
             _bench.runMotionTests();
 
             if(_configServer.consumePayload(_config)) {
+                _bench.stopRobotTest();
                 // Entrega o pacote tatico para a estrategia enquanto ainda da tempo:
                 // daqui pra frente o radio morre e nao chega mais nada.
                 _strategy.configure(_config);

@@ -9,7 +9,8 @@
 /**
     @class BenchPanel
     @brief Os botões de bancada do site: testar macro, testar motores, ler
-    sensores, armar/desarmar e ciclar a polaridade dos motores.
+    sensores, armar/desarmar, ciclar a polaridade dos motores e rodar os
+    testes próprios do robô (CombatStrategy).
 
     Usa o mesmo BleConfigServer e o mesmo MotionPlayer do AutoMode — só
     existe enquanto o robô ainda está escolhendo a estratégia, antes de o
@@ -35,7 +36,16 @@ class BenchPanel {
     // escolhe a estratégia: toca o teste pedido ou deixa o robô parado.
     void runMotionTests();
 
+    // Encerra o teste do robô, se houver um. O AutoMode chama quando a
+    // estratégia chega: daí em diante ninguém mais chamaria o runMotionTests().
+    void stopRobotTest();
+
   private:
+    static constexpr size_t MAX_TESTES = 4;
+
+    void runRobotTest();
+    void finishRobotTest();
+    void publishTestResult(const String &campos);
     BleConfigServer &_server;
     MotionPlayer &_player;
     Drive &_drive;
@@ -54,4 +64,17 @@ class BenchPanel {
     bool _weaponCommandArm = false;
     MotionSequence _macroToTest;
     unsigned long _lastReadoutMs = 0;
+
+    const char *_nomesTestes[MAX_TESTES] = {};
+    // Pedidos escritos pela task do Bluedroid, lidos no loop.
+    volatile bool _pedidoIniciar = false;
+    volatile bool _pedidoParar = false;
+    volatile uint8_t _testePedido = 0;
+    bool _testingRobot = false;
+    uint8_t _testeAtual = 0;
+    // Muda a cada boot: é por ele que o site sabe que o robô reiniciou e
+    // limpa o histórico.
+    uint32_t _boot = 0;
+    // Quantos testes terminaram neste boot.
+    uint32_t _seq = 0;
 };

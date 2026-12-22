@@ -19,6 +19,15 @@ class FuegoAuto : public CombatStrategy {
     void engage() override;
     String getSensorStatusJSON() override;
 
+    // Os mesmos movimentos das buscas, disparados pelo site com o resultado
+    // na tela.
+    size_t numTestes() const override;
+    const char *nomeTeste(size_t i) const override;
+    void iniciarTeste(size_t i) override;
+    bool rodarTeste() override;
+    void pararTeste() override;
+    void finalizarTeste(String &campos) override;
+
   private:
     ImuSensor _imu;
     // Se o giroscópio não subiu no boot, o robô não gira: sem a medida, o giro
@@ -73,12 +82,29 @@ class FuegoAuto : public CombatStrategy {
     };
     Fase _fase = Fase::Esperando;
 
+    // Depois de frear num teste, continua lendo por este tempo para medir
+    // quanto o robô ainda escorregou.
+    static constexpr unsigned long ASSENTAR_MS = 500;
+
     double _zeroZ = 0;       // dps descontados de cada leitura
+    double _desvioZ = 0;     // desvio padrão da última calibração, em dps
+    double _velDps = 0;      // velocidade de giro na última leitura
     double _anguloGraus = 0; // acumulado desde o começo da busca
     uint32_t _proximaLeituraUs = 0;
     uint32_t _ultimaLeituraUs = 0;
     unsigned long _inicioMs = 0;
     unsigned long _duracaoAndarMs = 0;
+
+    // Fotografia do instante da freada, preenchida pelo terminar().
+    double _anguloFreada = 0;
+    double _velFreada = 0;
+    unsigned long _duracaoMs = 0;
+    bool _chegou = false; // o giro entrou na tolerância
+
+    size_t _teste = 0;
+    bool _assentando = false;
+    bool _interrompido = false;
+    unsigned long _freadaMs = 0;
 
     // Z em dps, com o sinal do IMU_INVERTIDO e sem descontar o zero.
     float lerZBruto();
@@ -100,6 +126,12 @@ class FuegoAuto : public CombatStrategy {
     static constexpr OpcaoBuscaFn<BuscaFn> BUSCAS[] = {
         {BUSCA_GIRO_ANGULO, "Giro por Ângulo", &FuegoAuto::buscaGiroAngulo},
         {BUSCA_ANDAR_DISTANCIA, "Andar por Distância", &FuegoAuto::buscaAndarDistancia},
+    };
+
+    // Testes do site, na ordem dos botões. O id diz qual resultado mostrar.
+    static constexpr OpcaoBuscaFn<BuscaFn> TESTES[] = {
+        {BUSCA_GIRO_ANGULO, "Teste Giro", &FuegoAuto::buscaGiroAngulo},
+        {BUSCA_ANDAR_DISTANCIA, "Teste Distância", &FuegoAuto::buscaAndarDistancia},
     };
 };
 // O main_auto.cpp cria a estratégia por este nome.

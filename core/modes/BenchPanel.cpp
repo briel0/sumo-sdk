@@ -36,6 +36,24 @@ static MotionSequence montarTesteMotor(MotionStep (&passos)[8]) {
 }
 
 void BenchPanel::begin() {
+    const size_t quantos = min(_strategy.numTestes(), (size_t)MAX_TESTES);
+    for(size_t i = 0; i < quantos; i++) {
+        _nomesTestes[i] = _strategy.nomeTeste(i);
+    }
+    _server.setTestNames(_nomesTestes, quantos);
+    _server.setRobotTestCallback([this](bool iniciar, uint8_t indice) {
+        if(iniciar) {
+            _testePedido = indice;
+            _pedidoParar = false;
+            _pedidoIniciar = true;
+        }
+        else {
+            _pedidoParar = true;
+        }
+    });
+    _boot = esp_random();
+    publishTestResult("");
+
     _server.setMacroTestCallback([this](MotionSequence seq) {
         _macroToTest = seq;
         _startMacroTest = true;
@@ -74,13 +92,75 @@ void BenchPanel::applyWeaponCommand() {
 }
 
 void BenchPanel::publishSensorReadout() {
-    if(_testingSensor && millis() - _lastReadoutMs >= INTERVALO_READOUT_MS) {
+    // Ler sensor durante um teste atrapalharia o compasso dele.
+    if(_testingSensor && !_testingRobot && millis() - _lastReadoutMs >= INTERVALO_READOUT_MS) {
         _lastReadoutMs = millis();
         _server.setTestReadout(_strategy.getSensorStatusJSON());
     }
 }
 
+void BenchPanel::publishTestResult(const String &campos) {
+    String json = "{\"boot\":" + String(_boot) + ",\"seq\":" + String(_seq) + ",\"teste\":" + String(_testeAtual) +
+                  ",\"campos\":[" + campos + "]}";
+    if(json.length() > 511) {
+        Serial.printf("[AUTO] AVISO: resultado do teste com %u bytes nao cabe no BLE.\n", json.length());
+        json = "{\"boot\":" + String(_boot) + ",\"seq\":" + String(_seq) + ",\"teste\":" + String(_testeAtual) +
+               ",\"campos\":[[\"erro\",\"resultado grande demais\"]]}";
+    }
+    _server.setTestResult(json);
+}
+
+void BenchPanel::finishRobotTest() {
+    String campos;
+    _strategy.finalizarTeste(campos);
+    _testingRobot = false;
+    _seq++;
+    publishTestResult(campos);
+    _drive.setSpeed(0, 0);
+}
+
+void BenchPanel::stopRobotTest() {
+    _pedidoIniciar = false;
+    _pedidoParar = false;
+    if(_testingRobot) {
+        _strategy.pararTeste();
+        finishRobotTest();
+    }
+}
+
+void BenchPanel::runRobotTest() {
+    if(_pedidoParar) {
+        stopRobotTest();
+        return;
+    }
+    if(!_strategy.rodarTeste()) {
+        finishRobotTest();
+    }
+}
+
 void BenchPanel::runMotionTests() {
+    if(_pedidoIniciar) {
+        stopRobotTest(); // também consome o pedido
+        _testingMotor = false;
+        _testingMacro = false;
+        _player.stop();
+        _drive.setSpeed(0, 0);
+        _testeAtual = _testePedido;
+        _testingRobot = true;
+        _strategy.iniciarTeste(_testeAtual);
+        return;
+    }
+    // Disparar macro ou teste de motores encerra o teste do robô.
+    if(_testingRobot && !_startMacroTest && !_testingMotor) {
+        runRobotTest();
+        return;
+    }
+    // Só quando há teste: chamar à toa apagaria um pedido que a task do
+    // Bluedroid acabou de fazer.
+    if(_testingRobot) {
+        stopRobotTest();
+    }
+
     if(_startMacroTest) {
         _startMacroTest = false;
         _testingMacro = true;

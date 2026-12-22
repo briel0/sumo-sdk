@@ -22,6 +22,27 @@ Se o cabo USB estiver ligado, cada tentativa deixa uma linha `[FUEGO]` no serial
 
 ---
 
+## Testes pelo site (sem IR e sem cabo)
+
+Na aba **Bancada**, em "Testes do Robô", os botões **Teste Giro** e **Teste Distância** rodam os mesmos movimentos das duas buscas, com o Bluetooth ligado. Os números continuam na aba de ajustes.
+
+1. Robô no chão, parado, e toque no botão. Ele calibra o zero por 2 s e se move.
+2. Tocar de novo no mesmo botão freia na hora. O botão só responde depois da calibração.
+3. Ao terminar, aparece uma linha na tabela com o resultado e os parâmetros usados. **Copiar** leva a tabela para a área de transferência.
+
+| Coluna | O que é |
+|---|---|
+| vel. freada | velocidade de giro no instante da freada, em graus/s |
+| ang. freada / rumo freada | ângulo medido no instante da freada |
+| ang. final / rumo final | ângulo 500 ms depois, com o robô assentado |
+| ms | duração do movimento até a freada |
+
+A diferença entre o ângulo final e o da freada é quanto o robô escorregou. Se o final bate com o alvo mas o chão mostra outra coisa, o problema é a medida do giroscópio.
+
+A tabela não é gravada: some ao recarregar a página ou quando o robô reinicia.
+
+---
+
 ## Giro por Ângulo
 
 Gira no próprio eixo até o ângulo alvo e freia. A cada leitura do giroscópio (500 µs):
