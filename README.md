@@ -1,6 +1,6 @@
 # SUMO-SDK
 
-Firmware modular para os robôs de Mini Sumô da **TamanduTech**, baseados em ESP32. Um único codebase compila para vários robôs (Caipora, Smoker, Arruela e Marola) através de perfis independentes: cada robô é uma pasta em `robots/`, e a infra em `core/` lê de `Config::` sem saber qual robô está compilando.
+Firmware modular para os robôs de Mini Sumô da **TamanduTech**, baseados em ESP32. Um único codebase compila para vários robôs (Caipora, Smoker, Arruela, Marola e Fuego) através de perfis independentes: cada robô é uma pasta em `robots/`, e a infra em `core/` lê de `Config::` sem saber qual robô está compilando.
 
 Cada robô tem dois firmwares: **AUTO** (autônomo, configurado pelo celular via Bluetooth Low Energy antes do round) e **RC** (pilotado com controle de PS4/Xbox via Bluepad32). Toda a lógica de combate roda em máquinas de estados não bloqueantes.
 
@@ -14,6 +14,7 @@ Cada robô tem dois firmwares: **AUTO** (autônomo, configurado pelo celular via
 | **Smoker** | 3× JS40F, TSSP4038 (IR), 2× QRE1113 (linha) | 2 servos |
 | **Arruela** | 3× JS40F, VL53L0X, 2× QRE1113 (linha) | sem arma |
 | **Marola** | 3× LDR, 2× QRE1113 (linha) | 1 servo |
+| **Fuego** | BMI088 (giroscópio) — sem RC | sem arma |
 
 ## Como compilar e gravar
 

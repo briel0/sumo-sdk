@@ -1,0 +1,168 @@
+#include "auto.hpp"
+#include "Config.hpp"
+#include "Drive.hpp"
+#include "WeaponSystem.hpp"
+#include <Arduino.h>
+#include <Wire.h>
+#include <math.h>
+
+FuegoAuto::FuegoAuto(Drive &drive, WeaponSystem &weapons) : CombatStrategy(drive, weapons), _imu(Config::IMU_ACCEL_ADDR, Config::IMU_GYRO_ADDR) {}
+
+void FuegoAuto::init() {
+    // O main_auto.cpp já subiu o Wire (21/22) a 100 kHz. A leitura do
+    // giroscópio só cabe nos 500 µs a 400 kHz, o máximo do BMI088.
+    Wire.setClock(400000);
+
+    _imuOk = _imu.initGyro();
+    if(!_imuOk) {
+        // ID 0x00 = ninguém respondeu nesse endereço: confira o
+        // IMU_GYRO_ADDR do robot.hpp contra a varredura do fuego_sensores.
+        Serial.printf("[FUEGO] AVISO: giroscopio nao subiu em 0x%02X (ID lido 0x%02X, esperado 0x%02X). O robo nao vai "
+                      "girar.\n",
+                      Config::IMU_GYRO_ADDR, _imu.gyroChipId(), ImuSensor::GYRO_CHIP_ID);
+    }
+    _fase = Fase::Esperando;
+}
+
+void FuegoAuto::configure(const AutoStrategy &cfg) {
+    _buscaAtual = escolherBusca(BUSCAS, cfg.busca).fn;
+    _fase = Fase::Esperando;
+    if(_imuOk) {
+        calibrarZero();
+    }
+}
+
+float FuegoAuto::lerZBruto() {
+    _imu.readGyro();
+    float z = _imu.gyroZ_dps();
+    return Config::IMU_INVERTIDO ? -z : z;
+}
+
+// Bloqueia CALIBRACAO_MS lendo no mesmo ritmo do giro. A média é o desvio do
+// zero, descontado de cada leitura durante o giro.
+void FuegoAuto::calibrarZero() {
+    Serial.println("[FUEGO] Calibrando o zero do giroscopio: robo PARADO por 2 s...");
+    double soma = 0;
+    double soma2 = 0;
+    uint32_t n = 0;
+    uint32_t inicio = micros();
+    uint32_t proxima = inicio;
+    while(micros() - inicio < CALIBRACAO_MS * 1000UL) {
+        uint32_t agora = micros();
+        if((int32_t)(agora - proxima) < 0) {
+            continue;
+        }
+        proxima += PERIODO_GIRO_US;
+        double z = lerZBruto();
+        soma += z;
+        soma2 += z * z;
+        n++;
+    }
+    _zeroZ = n ? soma / n : 0;
+    double var = n ? soma2 / n - _zeroZ * _zeroZ : 0;
+    double desvio = var > 0 ? sqrt(var) : 0;
+    Serial.printf("[FUEGO] Zero do Z: %+.3f dps (desvio %.3f, %u amostras)\n", _zeroZ, desvio, n);
+    if(desvio > DESVIO_MAX_CALIBRACAO_DPS) {
+        Serial.println("[FUEGO] AVISO: desvio alto, o robo mexeu? Mande a configuracao de novo com ele parado.");
+    }
+}
+
+void FuegoAuto::engage() {
+    if(_fase == Fase::Terminado) {
+        return;
+    }
+    if(!_imuOk) {
+        Serial.println("[FUEGO] Sem giroscopio: o robo fica parado.");
+        terminar();
+        return;
+    }
+    (this->*_buscaAtual)();
+}
+
+void FuegoAuto::terminar() {
+    _drive.brake();
+    _fase = Fase::Terminado;
+}
+
+bool FuegoAuto::avancarLeitura() {
+    uint32_t agora = micros();
+
+    // Primeiro engage() depois da largada: a busca começa daqui.
+    if(_fase == Fase::Esperando) {
+        _fase = Fase::Rodando;
+        _anguloGraus = 0;
+        _inicioMs = millis();
+        _ultimaLeituraUs = agora;
+        _proximaLeituraUs = agora;
+        // Só o ANDAR usa; calculado uma vez, com os parâmetros da largada.
+        _duracaoAndarMs = ATRASO_ARRANCADA_MS + (unsigned long)DISTANCIA_CM * 10000UL / VEL_MEDIDA_MMS;
+    }
+
+    if((int32_t)(agora - _proximaLeituraUs) < 0) {
+        return false;
+    }
+    _proximaLeituraUs += PERIODO_GIRO_US;
+    // Atrasou mais de um período: retoma o compasso de agora.
+    if((int32_t)(agora - _proximaLeituraUs) >= 0) {
+        _proximaLeituraUs = agora + PERIODO_GIRO_US;
+    }
+
+    // Usa o tempo de verdade entre as leituras, não os 500 µs nominais.
+    _anguloGraus += (lerZBruto() - _zeroZ) * ((agora - _ultimaLeituraUs) * 1e-6);
+    _ultimaLeituraUs = agora;
+    return true;
+}
+
+void FuegoAuto::buscaGiroAngulo() {
+    if(!avancarLeitura()) {
+        return;
+    }
+
+    double erro = ANGULO_ALVO - _anguloGraus;
+    bool chegou = fabs(erro) <= TOLERANCIA;
+    if(chegou || millis() - _inicioMs >= (unsigned long)TEMPO_MAX_MS.valor()) {
+        terminar();
+        Serial.printf("[FUEGO] Giro terminado (%s): alvo %d, angulo ao frear %+.1f graus, %lu ms\n",
+                      chegou ? "chegou" : "ESTOUROU O TEMPO MAXIMO", ANGULO_ALVO.valor(), _anguloGraus,
+                      millis() - _inicioMs);
+        return;
+    }
+
+    int vel = (int)lround(fabs(erro) * KP / 10.0);
+    vel = max(vel, VEL_MIN.valor());
+    vel = min(vel, VEL_MAX.valor());
+    // Erro positivo = falta girar no anti-horário = pra esquerda.
+    _drive.spin(erro > 0 ? Direction::Left : Direction::Right, vel);
+}
+
+void FuegoAuto::buscaAndarDistancia() {
+    if(!avancarLeitura()) {
+        return;
+    }
+
+    if(millis() - _inicioMs >= _duracaoAndarMs) {
+        terminar();
+        Serial.printf("[FUEGO] Andar terminado: %d cm pedidos, %lu ms andando, rumo ao frear %+.1f graus\n",
+                      DISTANCIA_CM.valor(), _duracaoAndarMs, _anguloGraus);
+        return;
+    }
+
+    // _anguloGraus positivo = desviou pro anti-horário: a roda esquerda
+    // acelera e a direita freia pra voltar ao rumo do começo.
+    int correcao = (int)lround(_anguloGraus * KP_RUMO / 10.0);
+    int esq = constrain(VEL_ANDAR + correcao, -100, 100);
+    int dir = constrain(VEL_ANDAR - correcao, -100, 100);
+    _drive.setSpeed(esq, dir);
+}
+
+String FuegoAuto::getSensorStatusJSON() {
+    String json = "{";
+    json += "\"BMI088 (1 = ok)\": " + String(_imuOk ? 1 : 0);
+    if(_imuOk) {
+        // Sem descontar o zero: a calibração só roda quando a config chega.
+        // Serve pra conferir o sinal: anti-horário à mão = positivo.
+        json += ", \"Giro Z (dps)\": " + String(lerZBruto(), 1);
+    }
+    json += "}";
+    return json;
+}
