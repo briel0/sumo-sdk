@@ -30,6 +30,8 @@ jobs:
           - marola
           - marola_sensores
           - marola_rc
+          - fuego
+          - fuego_sensores
     steps:
       - uses: actions/checkout@v4
 
