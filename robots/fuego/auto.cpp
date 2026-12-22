@@ -61,6 +61,7 @@ void FuegoAuto::calibrarZero() {
     _zeroZ = n ? soma / n : 0;
     double var = n ? soma2 / n - _zeroZ * _zeroZ : 0;
     double desvio = var > 0 ? sqrt(var) : 0;
+    _desvioZ = desvio;
     Serial.printf("[FUEGO] Zero do Z: %+.3f dps (desvio %.3f, %u amostras)\n", _zeroZ, desvio, n);
     if(desvio > DESVIO_MAX_CALIBRACAO_DPS) {
         Serial.println("[FUEGO] AVISO: desvio alto, o robo mexeu? Mande a configuracao de novo com ele parado.");
@@ -80,6 +81,9 @@ void FuegoAuto::engage() {
 }
 
 void FuegoAuto::terminar() {
+    _anguloFreada = _anguloGraus;
+    _velFreada = _velDps;
+    _duracaoMs = millis() - _inicioMs;
     _drive.brake();
     _fase = Fase::Terminado;
 }
@@ -91,6 +95,7 @@ bool FuegoAuto::avancarLeitura() {
     if(_fase == Fase::Esperando) {
         _fase = Fase::Rodando;
         _anguloGraus = 0;
+        _velDps = 0;
         _inicioMs = millis();
         _ultimaLeituraUs = agora;
         _proximaLeituraUs = agora;
@@ -108,7 +113,8 @@ bool FuegoAuto::avancarLeitura() {
     }
 
     // Usa o tempo de verdade entre as leituras, não os 500 µs nominais.
-    _anguloGraus += (lerZBruto() - _zeroZ) * ((agora - _ultimaLeituraUs) * 1e-6);
+    _velDps = lerZBruto() - _zeroZ;
+    _anguloGraus += _velDps * ((agora - _ultimaLeituraUs) * 1e-6);
     _ultimaLeituraUs = agora;
     return true;
 }
@@ -120,6 +126,7 @@ void FuegoAuto::buscaGiroAngulo() {
 
     double erro = ANGULO_ALVO - _anguloGraus;
     bool chegou = fabs(erro) <= TOLERANCIA;
+    _chegou = chegou;
     if(chegou || millis() - _inicioMs >= (unsigned long)TEMPO_MAX_MS.valor()) {
         terminar();
         Serial.printf("[FUEGO] Giro terminado (%s): alvo %d, angulo ao frear %+.1f graus, %lu ms\n",
@@ -153,6 +160,98 @@ void FuegoAuto::buscaAndarDistancia() {
     int esq = constrain(VEL_ANDAR + correcao, -100, 100);
     int dir = constrain(VEL_ANDAR - correcao, -100, 100);
     _drive.setSpeed(esq, dir);
+}
+
+size_t FuegoAuto::numTestes() const {
+    return sizeof(TESTES) / sizeof(TESTES[0]);
+}
+
+const char *FuegoAuto::nomeTeste(size_t i) const {
+    return TESTES[i].nome;
+}
+
+void FuegoAuto::iniciarTeste(size_t i) {
+    _teste = i;
+    _assentando = false;
+    _interrompido = false;
+    _fase = Fase::Esperando;
+    if(_imuOk) {
+        calibrarZero();
+    }
+}
+
+bool FuegoAuto::rodarTeste() {
+    if(!_imuOk) {
+        return false;
+    }
+    if(_fase != Fase::Terminado) {
+        (this->*TESTES[_teste].fn)();
+        return true;
+    }
+    if(!_assentando) {
+        _assentando = true;
+        _freadaMs = millis();
+    }
+    avancarLeitura();
+    return millis() - _freadaMs < ASSENTAR_MS;
+}
+
+void FuegoAuto::pararTeste() {
+    // Já freado (assentando): a medida vale, não sobrescreve.
+    if(_fase != Fase::Terminado) {
+        terminar();
+        _interrompido = true;
+    }
+}
+
+static void campo(String &campos, const char *nome, const String &valor) {
+    if(campos.length() > 0) {
+        campos += ",";
+    }
+    campos += "[\"";
+    campos += nome;
+    campos += "\",\"";
+    campos += valor;
+    campos += "\"]";
+}
+
+void FuegoAuto::finalizarTeste(String &campos) {
+    const bool giro = TESTES[_teste].id == BUSCA_GIRO_ANGULO;
+
+    if(!_imuOk) {
+        campo(campos, "erro", "sem giroscopio");
+    }
+    else if(_interrompido) {
+        campo(campos, "fim", "interrompido");
+    }
+    else if(giro) {
+        campo(campos, "alvo", String(ANGULO_ALVO.valor()));
+        campo(campos, "vel. freada", String(_velFreada, 0));
+        campo(campos, "ang. freada", String(_anguloFreada, 1));
+        campo(campos, "ang. final", String(_anguloGraus, 1));
+        campo(campos, "fim", _chegou ? "chegou" : "tempo max");
+        campo(campos, "ms", String(_duracaoMs));
+        campo(campos, "Kp", String(KP.valor()));
+        campo(campos, "vmax", String(VEL_MAX.valor()));
+        campo(campos, "vmin", String(VEL_MIN.valor()));
+        campo(campos, "tol", String(TOLERANCIA.valor()));
+    }
+    else {
+        campo(campos, "cm", String(DISTANCIA_CM.valor()));
+        campo(campos, "ms andando", String(_duracaoMs));
+        campo(campos, "rumo freada", String(_anguloFreada, 1));
+        campo(campos, "rumo final", String(_anguloGraus, 1));
+        campo(campos, "vel", String(VEL_ANDAR.valor()));
+        campo(campos, "mm/s", String(VEL_MEDIDA_MMS.valor()));
+        campo(campos, "atraso", String(ATRASO_ARRANCADA_MS.valor()));
+        campo(campos, "Kp rumo", String(KP_RUMO.valor()));
+    }
+    if(_imuOk && _desvioZ > DESVIO_MAX_CALIBRACAO_DPS) {
+        campo(campos, "aviso", "mexeu ao calibrar");
+    }
+
+    // O próximo movimento, teste ou largada, começa do zero.
+    _fase = Fase::Esperando;
 }
 
 String FuegoAuto::getSensorStatusJSON() {
