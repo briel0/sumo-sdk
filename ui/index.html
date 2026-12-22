@@ -280,6 +280,16 @@
             word-break: break-word;
         }
 
+        #robot-tests[hidden] { display: none; }
+        .test-result { margin-top: var(--space-3); }
+        .test-result-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+        .test-result-head button { width: auto; padding: var(--space-2) var(--space-3); font-size: var(--fs-xs); }
+        .test-table-wrap { overflow-x: auto; margin-top: var(--space-2); }
+        .test-table { border-collapse: collapse; font-family: var(--font-mono); font-size: var(--fs-xs); white-space: nowrap; }
+        .test-table th, .test-table td { padding: var(--space-1) var(--space-2); border: 1px solid var(--brand-accent-fill); text-align: right; }
+        .test-table th { color: var(--brand-muted); }
+        .test-table td { color: var(--brand-ink); }
+
         .btn-macro {
             border: var(--border-thin) solid var(--brand-accent);
             color: var(--brand-ink);
@@ -895,6 +905,14 @@
                 <button id="btn-weapon-toggle" class="btn-diag btn-diag-standalone" onclick="Actions.toggleWeapon()">Armar</button>
             </details>
 
+            <!-- Testes próprios do robô (CombatStrategy::nomeTeste). Só aparece
+                 em quem tem. O histórico vive só nesta página. -->
+            <details class="collapsible" id="robot-tests" open hidden>
+                <summary>Testes do Robô</summary>
+                <div class="grid" id="robot-test-buttons"></div>
+                <div id="robot-test-results"></div>
+            </details>
+
             <details class="collapsible">
                 <summary>Teste de Macro</summary>
                 <div id="macro-steps">
@@ -1014,6 +1032,8 @@
             SET_PARAM: 0x0A,
             SAVE_PARAMS: 0x0B,
             RESET_PARAM: 0x0C,
+            ROBOT_TEST: 0x0D,
+            GET_TEST_RESULT: 0x0E,
         };
 
         const Transport = (() => {
@@ -1030,6 +1050,7 @@
                 characteristic = await service.getCharacteristic(BLE_CHARACTERISTIC_UUID);
                 device.addEventListener('gattserverdisconnected', () => {
                     characteristic = null;
+                    Testes.desconectou();
                     UI.setConnection('lost');
                     UI.log('[AVISO] CONEXÃO BLUETOOTH PERDIDA', true);
                 });
@@ -1133,6 +1154,9 @@
 
                 saveParams: () => command(new Uint8Array([BLE_CMD.SAVE_PARAMS])).then(asAck),
                 getSensors: () => command(new Uint8Array([BLE_CMD.GET_SENSORS])).then(asJson),
+
+                robotTest: (start, index) => command(new Uint8Array([BLE_CMD.ROBOT_TEST, start ? 1 : 0, index])).then(asAck),
+                getTestResult: () => command(new Uint8Array([BLE_CMD.GET_TEST_RESULT])).then(asJson),
 
                 // Do 6º byte em diante (distância, atraso inicial em u16 LE) é
                 // opcional no firmware: quem não conhece ignora.
@@ -1267,6 +1291,8 @@
                     el.weaponGrid.innerHTML = `<button class="btn-weapon selected" data-category="weapon" data-val="0" data-label="Sem Armas" disabled style="opacity:0.5;">Sem Armas</button>`;
                     State.tactic.weapon = { val: '0', label: 'Sem Armas' };
                 }
+
+                Testes.render(profile.tests || []);
 
                 log('PERFIL ' + profile.robot_name.toUpperCase() + ' CARREGADO');
             }
@@ -1600,6 +1626,186 @@
             });
 
             return { addStep, removeStep, validate, hasDuration, collectSteps };
+        })();
+
+        // =================================================
+        // TESTES DO ROBÔ — botões vindos do perfil e histórico de resultados.
+        // Nada é gravado: o histórico some ao recarregar a página ou quando o
+        // robô reinicia (o número "boot" muda).
+        // =================================================
+        const Testes = (() => {
+            const INTERVALO_MS = 400;
+            const box = document.getElementById('robot-tests');
+            const buttons = document.getElementById('robot-test-buttons');
+            const results = document.getElementById('robot-test-results');
+
+            let names = [];
+            let rows = [];      // por teste: lista de { campo: valor }
+            let boot = null;
+            let running = null; // { index, seq, stopping }
+            let timer = null;
+            let busy = false;
+
+            function paint() {
+                buttons.querySelectorAll('button').forEach((b, i) => {
+                    b.classList.toggle('active', running !== null && running.index === i);
+                });
+            }
+
+            function stopPolling() {
+                clearTimeout(timer);
+                timer = null;
+                running = null;
+                paint();
+            }
+
+            function columns(list) {
+                const cols = [];
+                list.forEach(row => Object.keys(row).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
+                return cols;
+            }
+
+            function asTable(list) {
+                const cols = columns(list);
+                return [['#', ...cols]].concat(list.map((row, i) => [i + 1, ...cols.map(c => row[c] ?? '')]));
+            }
+
+            function copy(index) {
+                const text = asTable(rows[index]).map(line => line.join('\t')).join('\n');
+                navigator.clipboard.writeText(text)
+                    .then(() => UI.log('[OK] TABELA COPIADA'))
+                    .catch(() => UI.log('[ERRO] NÃO DEU PRA COPIAR', true));
+            }
+
+            function renderResults() {
+                results.textContent = '';
+                rows.forEach((list, index) => {
+                    if (!list || list.length === 0) return;
+                    const section = document.createElement('div');
+                    section.className = 'test-result';
+
+                    const head = document.createElement('div');
+                    head.className = 'test-result-head';
+                    const title = document.createElement('span');
+                    title.textContent = names[index];
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-step-action';
+                    btn.textContent = 'Copiar';
+                    btn.onclick = () => copy(index);
+                    head.append(title, btn);
+
+                    const table = document.createElement('table');
+                    table.className = 'test-table';
+                    const lines = asTable(list);
+                    // Cabeçalho em cima, tentativa mais nova logo abaixo.
+                    [lines[0], ...lines.slice(1).reverse()].forEach((line, n) => {
+                        const tr = table.insertRow();
+                        line.forEach(value => {
+                            const cell = document.createElement(n === 0 ? 'th' : 'td');
+                            cell.textContent = value;
+                            tr.appendChild(cell);
+                        });
+                    });
+                    const wrap = document.createElement('div');
+                    wrap.className = 'test-table-wrap';
+                    wrap.appendChild(table);
+
+                    section.append(head, wrap);
+                    results.appendChild(section);
+                });
+            }
+
+            // Robô que reiniciou (ou outro robô): o histórico não vale mais.
+            function checkBoot(data) {
+                if (data.boot === boot) return;
+                boot = data.boot;
+                rows = [];
+                renderResults();
+            }
+
+            function poll() {
+                const current = running;
+                if (!current) return;
+                Transport.getTestResult()
+                    .then(data => {
+                        if (running !== current) return;
+                        if (data.seq === undefined || data.seq === current.seq) {
+                            timer = setTimeout(poll, INTERVALO_MS);
+                            return;
+                        }
+                        checkBoot(data);
+                        const row = Object.fromEntries(data.campos);
+                        (rows[data.teste] = rows[data.teste] || []).push(row);
+                        renderResults();
+                        UI.log('[OK] ' + names[data.teste].toUpperCase() + ' TERMINADO');
+                        stopPolling();
+                    })
+                    .catch(() => {
+                        if (running !== current) return;
+                        UI.log('[ERRO] FALHA AO LER O RESULTADO DO TESTE', true);
+                        stopPolling();
+                    });
+            }
+
+            // O mesmo botão inicia e para.
+            function toggle(index) {
+                if (navigator.vibrate) navigator.vibrate(20);
+                if (busy) return;
+                if (running) {
+                    if (running.index !== index) {
+                        UI.log('PARE O TESTE ATUAL ANTES DE INICIAR OUTRO', true);
+                        return;
+                    }
+                    UI.log('PARANDO O TESTE...');
+                    Transport.robotTest(false, index).catch(() => UI.log('[ERRO] ROBÔ NÃO RESPONDEU', true));
+                    return;
+                }
+
+                if (State.testSensorActive) Actions.toggleTest('sensor');
+                if (State.testMotorActive) Actions.toggleTest('motor');
+
+                busy = true;
+                Transport.getTestResult()
+                    .then(data => {
+                        checkBoot(data);
+                        return Transport.robotTest(true, index).then(ok => {
+                            if (!ok) {
+                                UI.log('[ERRO] O ROBÔ RECUSOU O TESTE', true);
+                                return;
+                            }
+                            running = { index, seq: data.seq };
+                            paint();
+                            UI.log(names[index].toUpperCase() + ': ROBÔ PARADO POR 2 s, DEPOIS SE MOVE');
+                            timer = setTimeout(poll, INTERVALO_MS);
+                        });
+                    })
+                    .catch(() => UI.log('[ERRO] ROBÔ NÃO RESPONDEU', true))
+                    .finally(() => { busy = false; });
+            }
+
+            // Chamado a cada perfil carregado, inclusive ao reconectar.
+            function render(list) {
+                stopPolling();
+                names = list;
+                box.hidden = list.length === 0;
+                buttons.textContent = '';
+                list.forEach((name, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-diag';
+                    btn.textContent = name;
+                    btn.onclick = () => toggle(i);
+                    buttons.appendChild(btn);
+                });
+                if (list.length === 0) {
+                    rows = [];
+                    boot = null;
+                    renderResults();
+                    return;
+                }
+                Transport.getTestResult().then(checkBoot).then(renderResults).catch(e => console.log(e));
+            }
+
+            return { render, desconectou: stopPolling };
         })();
 
         // =================================================

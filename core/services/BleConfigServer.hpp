@@ -17,6 +17,21 @@ class BleConfigServer {
 
     bool consumePayload(AutoStrategy &outStrategy);
 
+    // Testes de bancada do robô, para o perfil do site. Chamar antes do
+    // begin(). O vetor precisa continuar vivo.
+    void setTestNames(const char *const *nomes, size_t quantos) {
+        _testNames = nomes;
+        _numTests = quantos;
+    }
+
+    // true = iniciar o teste de índice i, false = parar.
+    void setRobotTestCallback(std::function<void(bool, uint8_t)> cb) {
+        _robotTestCallback = cb;
+    }
+
+    // Último resultado de teste. Mesma proteção do setTestReadout().
+    void setTestResult(const String &json);
+
     // Definido no .cpp (não inline): protege a escrita com a mesma seção
     // crítica que a leitura em handleWrite() usa — a leitura roda na task
     // do Bluedroid, diferente da task do loop() que chama isso, e String
@@ -68,9 +83,13 @@ class BleConfigServer {
     std::function<void(bool)> _motorTestCallback = nullptr;
     std::function<void(bool)> _sensorTestCallback = nullptr;
     std::function<void(bool)> _weaponCallback = nullptr;
+    std::function<void(bool, uint8_t)> _robotTestCallback = nullptr;
+    const char *const *_testNames = nullptr;
+    size_t _numTests = 0;
     std::function<uint8_t()> _motorPolarityCallback = nullptr;
 
     String _testReadoutJson = "{}";
+    String _testResultJson = "{}";
     AutoStrategy _currentAutoStrategy;
     MotionStep _macroTestSteps[8];
 };

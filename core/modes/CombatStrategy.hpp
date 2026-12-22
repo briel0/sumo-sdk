@@ -54,6 +54,35 @@ class CombatStrategy {
         return "{}";
     }
 
+    // --- Testes de bancada do site (opcionais) ---------------------------
+    // Um robô que tem testes lista os nomes aqui: o site cria um botão para
+    // cada um. Rodam com o rádio ligado, antes da estratégia ser enviada, e o
+    // BenchPanel chama tudo isto de dentro do loop().
+
+    virtual size_t numTestes() const {
+        return 0;
+    }
+    // Vai como está para o JSON: sem aspas nem barra invertida.
+    virtual const char *nomeTeste(size_t i) const {
+        (void)i;
+        return "";
+    }
+    // Prepara o teste i. Pode bloquear (calibração), mas não move o robô.
+    virtual void iniciarTeste(size_t i) {
+        (void)i;
+    }
+    // Um frame do teste. false = acabou.
+    virtual bool rodarTeste() {
+        return false;
+    }
+    // Freia no meio do teste. O finalizarTeste() vem em seguida.
+    virtual void pararTeste() {}
+    // Acrescenta o resultado como pares ["nome","valor"] separados por
+    // vírgula. O pacote inteiro tem que caber em 500 bytes.
+    virtual void finalizarTeste(String &campos) {
+        (void)campos;
+    }
+
   protected:
     Drive &_drive;
     WeaponSystem &_weapons;
