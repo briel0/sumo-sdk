@@ -63,22 +63,22 @@ Se passar do alvo, o erro troca de sinal e ele volta sozinho (devagar, na veloci
 | Parâmetro | Padrão | Faixa | O que faz |
 |---|---|---|---|
 | Ângulo alvo (graus) | 90 | −1080 a 1080 | Quanto girar. Positivo = anti-horário visto de cima, negativo = horário. Não é calibração: é o que você quer medir. |
-| Kp (décimos de % por grau) | 20 | 1 a 200 | Onde ele começa a desacelerar. 20 = 2% de motor por grau que falta. |
-| Kd (milésimos de % por grau/s) | 0 | 0 a 500 | Freia antes quanto mais rápido estiver girando. 60 = 6% a menos a cada 100 °/s. 0 desliga. |
-| Velocidade máxima (%) | 70 | 0 a 100 | Teto do motor, usado longe do alvo. |
-| Velocidade mínima (%) | 25 | 0 a 100 | Piso do motor, usado perto do alvo. Abaixo dele o robô não vence o atrito. |
+| Kp (décimos de % por grau) | 12 | 1 a 200 | Onde ele começa a desacelerar. 12 = 1,2% de motor por grau que falta. |
+| Kd (milésimos de % por grau/s) | 175 | 0 a 500 | Freia antes quanto mais rápido estiver girando. 60 = 6% a menos a cada 100 °/s. 0 desliga. |
+| Velocidade máxima (%) | 100 | 0 a 100 | Teto do motor, usado longe do alvo. |
+| Velocidade mínima (%) | 30 | 0 a 100 | Piso do motor, usado perto do alvo. Abaixo dele o robô não vence o atrito. |
 | Tolerância (graus) | 2 | 0 a 45 | Folga para considerar que chegou. Ao entrar nela, freia. |
 | Tempo máximo (ms) | 3000 | 500 a 10000 | Segurança: freia mesmo sem chegar. |
 
 Se a mínima ficar maior que a máxima, vale a máxima.
 
-**Como Kp e as velocidades se combinam (com os padrões):**
+**Como Kp, Kd e as velocidades se combinam (com os padrões):**
 
-- a mais de **35°** do alvo: velocidade máxima (35 × 20 ÷ 10 = 70);
-- entre **35° e 12,5°**: desacelera aos poucos;
-- a menos de **12,5°**: velocidade mínima até entrar na tolerância.
+- a saída vale `1,2 × erro − 0,175 × velocidade de giro` (em % de motor);
+- girando rápido, ela fica negativa antes do alvo e o robô freia: a 400 °/s, a uns 58°;
+- indo para o alvo, o comando nunca fica abaixo de 30% nem acima de 100%.
 
-Para saber onde fica cada zona com outros números: desacelera a partir de `vel. máxima × 10 ÷ Kp` graus e chega no piso em `vel. mínima × 10 ÷ Kp` graus.
+Com Kd 0, para saber onde fica cada zona: desacelera a partir de `vel. máxima × 10 ÷ Kp` graus e chega no piso em `vel. mínima × 10 ÷ Kp` graus.
 
 ### Ordem de calibração
 
@@ -89,7 +89,7 @@ Para saber onde fica cada zona com outros números: desacelera a partir de `vel.
    - Passa do alvo, ou vai e volta: baixe.
    - Demora demais no fim: suba.
 3. **Velocidade máxima**, subindo aos poucos. Se começar a passar do ponto, volte ao Kp.
-4. **Kd**, se para girar rápido ele passa do alvo. Comece em 60 e suba de 20 em 20 enquanto o excesso cair.
+4. **Kd**, se para girar rápido ele passa do alvo. O padrão 175 foi calibrado com alvos de 180° e 360°; mude de 20 em 20.
    - Ainda passa do alvo: suba.
    - Para antes e termina devagar, ou treme no fim: baixe.
 5. **Tolerância**, por último, só se sobrar oscilação no fim.

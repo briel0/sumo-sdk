@@ -43,14 +43,13 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro ANGULO_ALVO{"Giro", "Angulo alvo (graus)", "giro_alvo", 90, -1080, 1080};
     // O KD desconta do comando a velocidade de giro: quanto mais rápido, mais
     // cedo freia, invertendo os motores se a conta mudar de sinal. 0 desliga.
-    // Em décimos de % de motor por grau que falta: 20 = 2%/grau, então a 50
-    // graus do alvo já vai no teto.
-    static inline Parametro KP{"Giro", "Kp (decimos de % por grau)", "giro_kp", 20, 1, 200};
+    // Em décimos de % de motor por grau que falta: 12 = 1,2%/grau.
+    static inline Parametro KP{"Giro", "Kp (decimos de % por grau)", "giro_kp", 12, 1, 200};
     // Em milésimos de % por grau/s: 60 = 6% a menos a cada 100 graus/s.
-    static inline Parametro KD{"Giro", "Kd (milesimos de % por grau/s)", "giro_kd", 0, 0, 500};
-    static inline Parametro VEL_MAX{"Giro", "Velocidade maxima (%)", "giro_vmax", 70, 0, 100};
+    static inline Parametro KD{"Giro", "Kd (milesimos de % por grau/s)", "giro_kd", 175, 0, 500};
+    static inline Parametro VEL_MAX{"Giro", "Velocidade maxima (%)", "giro_vmax", 100, 0, 100};
     // Piso: abaixo disso o robô não sai do lugar. Depende do motor e do dohyo.
-    static inline Parametro VEL_MIN{"Giro", "Velocidade minima (%)", "giro_vmin", 25, 0, 100};
+    static inline Parametro VEL_MIN{"Giro", "Velocidade minima (%)", "giro_vmin", 30, 0, 100};
     static inline Parametro TOLERANCIA{"Giro", "Tolerancia (graus)", "giro_tol", 2, 0, 45};
     // Segurança: roda patinando ou robô travado não deixa o giro rodar pra sempre.
     static inline Parametro TEMPO_MAX_MS{"Giro", "Tempo maximo (ms)", "giro_tmax", 3000, 500, 10000};
