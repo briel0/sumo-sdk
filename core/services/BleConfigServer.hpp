@@ -29,6 +29,12 @@ class BleConfigServer {
         _robotTestCallback = cb;
     }
 
+    // Rota desenhada no site. Só registre em robô que aceita rota: é o que põe
+    // "has_route" no perfil. Chamar antes do begin().
+    void setRouteCallback(std::function<void(const TrechoRota *, size_t)> cb) {
+        _routeCallback = cb;
+    }
+
     // Último resultado de teste. Mesma proteção do setTestReadout().
     void setTestResult(const String &json);
 
@@ -84,6 +90,7 @@ class BleConfigServer {
     std::function<void(bool)> _sensorTestCallback = nullptr;
     std::function<void(bool)> _weaponCallback = nullptr;
     std::function<void(bool, uint8_t)> _robotTestCallback = nullptr;
+    std::function<void(const TrechoRota *, size_t)> _routeCallback = nullptr;
     const char *const *_testNames = nullptr;
     size_t _numTests = 0;
     std::function<uint8_t()> _motorPolarityCallback = nullptr;

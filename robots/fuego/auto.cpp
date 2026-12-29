@@ -133,6 +133,9 @@ bool FuegoAuto::avancarLeitura() {
         _vx = _vy = _x = _y = 0;
         _passo = Passo::Cruzeiro;
         _proximoDireito = _ladoSiteDireito;
+        _passoRota = PassoRota::Comecar;
+        _trecho = 0;
+        _fimRota = "";
         _rumoAlvo = 0;
         _batidas = 0;
         _quedas = 0;
@@ -404,6 +407,92 @@ void FuegoAuto::buscaLinha() {
     }
 }
 
+void FuegoAuto::definirRota(const TrechoRota *trechos, size_t quantos) {
+    _numTrechos = min(quantos, MAX_TRECHOS_ROTA);
+    for(size_t i = 0; i < _numTrechos; i++) {
+        _rota[i] = trechos[i];
+    }
+}
+
+void FuegoAuto::executarRota() {
+    if(!avancarLeitura()) {
+        return;
+    }
+    if(_trecho >= _numTrechos) {
+        _fimRota = "sem rota";
+        terminar();
+        return;
+    }
+
+    const unsigned long agora = millis();
+    const TrechoRota &trecho = _rota[_trecho];
+
+    // As paradas usam setSpeed(0, 0) e não brake(): o brake() não atualiza a
+    // última velocidade do Drive, e o próximo comando igual seria ignorado.
+    switch(_passoRota) {
+        case PassoRota::Comecar:
+            // O rumo é acumulado desde a largada: o erro de um giro não passa
+            // pro seguinte.
+            _rumoAlvo += trecho.giro;
+            _passoRota = PassoRota::Girar;
+            _passoMs = agora;
+            return;
+
+        case PassoRota::Girar:
+            if(fabs(_rumoAlvo - _anguloGraus) > TOLERANCIA) {
+                if(agora - _passoMs >= (unsigned long)TEMPO_MAX_MS.valor()) {
+                    _fimRota = "giro travou";
+                    terminar();
+                    return;
+                }
+                comandarGiro(_rumoAlvo);
+                return;
+            }
+            _drive.setSpeed(0, 0);
+            _passoRota = PassoRota::Assentar;
+            _passoMs = agora;
+            return;
+
+        case PassoRota::Assentar:
+            if(agora - _passoMs < (unsigned long)ROTA_PAUSA_MS.valor()) {
+                return;
+            }
+            zerarJanela();
+            _passoRota = PassoRota::Andar;
+            _passoMs = agora;
+            return;
+
+        case PassoRota::Andar:
+            if(trecho.cm > 0) {
+                const bool queda = quedaAtual(agora) > QUEDA_GRAUS && QUEDA_GRAUS > 0;
+                if(queda || _linhaEsq.hasWhiteLine() || _linhaDir.hasWhiteLine()) {
+                    _fimRota = queda ? "queda" : "linha";
+                    terminar();
+                    return;
+                }
+            }
+            if(trecho.cm != 0 && agora - _passoMs < msParaAndar(abs(trecho.cm))) {
+                andarNoRumo(trecho.cm > 0 ? VEL_ANDAR.valor() : -VEL_ANDAR.valor());
+                return;
+            }
+            _drive.setSpeed(0, 0);
+            _passoRota = PassoRota::Parar;
+            _passoMs = agora;
+            return;
+
+        case PassoRota::Parar:
+            if(agora - _passoMs < (unsigned long)ROTA_PAUSA_MS.valor()) {
+                return;
+            }
+            _passoRota = PassoRota::Comecar;
+            if(++_trecho >= _numTrechos) {
+                _fimRota = "completa";
+                terminar();
+            }
+            return;
+    }
+}
+
 size_t FuegoAuto::numTestes() const {
     return sizeof(TESTES) / sizeof(TESTES[0]);
 }
@@ -472,6 +561,15 @@ void FuegoAuto::finalizarTeste(String &campos) {
 
     if(!_imuOk) {
         campo(campos, "erro", "sem giroscopio");
+    }
+    else if(TESTES[_teste].id == BUSCA_ROTA) {
+        const size_t feitos = min(_trecho, _numTrechos);
+        campo(campos, "fim", _interrompido ? "interrompido" : _fimRota);
+        campo(campos, "trechos", String(feitos) + " de " + String(_numTrechos));
+        campo(campos, "ms", String(_duracaoMs));
+        campo(campos, "erro de rumo", String(_anguloGraus - _rumoAlvo, 1));
+        campo(campos, "vel", String(VEL_ANDAR.valor()));
+        campo(campos, "mm/s", String(VEL_MEDIDA_MMS.valor()));
     }
     else if(rumo) {
         // Parar pelo botão é o fim normal deste teste.

@@ -13,7 +13,7 @@
 template <class Texto, class Opcao>
 void montarPerfilJson(Texto &out, const char *nomeRobo, const Abertura *aberturas, size_t numAberturas,
                       const Opcao *buscas, size_t numBuscas, bool temArma, const char *const *testes = nullptr,
-                      size_t numTestes = 0) {
+                      size_t numTestes = 0, bool temRota = false) {
     out += "{\"robot_name\":\"";
     out += nomeRobo;
     out += "\",\"macros\":[";
@@ -37,5 +37,6 @@ void montarPerfilJson(Texto &out, const char *nomeRobo, const Abertura *abertura
         out += "\"";
     }
     out += "],\"has_weapons\":";
-    out += temArma ? "true}" : "false}";
+    out += temArma ? "true" : "false";
+    out += temRota ? ",\"has_route\":true}" : "}";
 }

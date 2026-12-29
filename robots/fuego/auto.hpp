@@ -11,6 +11,7 @@ enum Busca : int {
     BUSCA_ANDAR_DISTANCIA = 2,
     BUSCA_MANTER_RUMO = 3, // só teste do site, não é busca do AUTO
     BUSCA_LINHA = 4,
+    BUSCA_ROTA = 5, // só teste do site, por enquanto
 };
 
 class FuegoAuto : public CombatStrategy {
@@ -22,6 +23,10 @@ class FuegoAuto : public CombatStrategy {
     void engage() override;
     String getSensorStatusJSON() override;
     void amostrarSensores() override;
+    bool aceitaRota() const override {
+        return true;
+    }
+    void definirRota(const TrechoRota *trechos, size_t quantos) override;
 
     // Os mesmos movimentos das buscas, disparados pelo site com o resultado
     // na tela.
@@ -167,6 +172,24 @@ class FuegoAuto : public CombatStrategy {
     // Um passo do controle do giro até `alvo` (mesmo ângulo de _anguloGraus).
     void comandarGiro(double alvo);
 
+    // ROTA desenhada no site: para cada trecho, gira até o rumo, assenta, anda
+    // a distância (ré se negativa) e assenta de novo. Usa o grupo "Giro" e o
+    // grupo "Andar". Linha ou queda andando pra frente abandonam a rota; de ré
+    // não há proteção, porque os sensores são da frente.
+    static inline Parametro ROTA_PAUSA_MS{"Rota", "Pausa apos girar e andar (ms)", "rota_pausa", 100, 0, 1000};
+    enum class PassoRota {
+        Comecar,
+        Girar,
+        Assentar,
+        Andar,
+        Parar,
+    };
+    TrechoRota _rota[MAX_TRECHOS_ROTA] = {};
+    size_t _numTrechos = 0;
+    size_t _trecho = 0;
+    PassoRota _passoRota = PassoRota::Comecar;
+    const char *_fimRota = "";
+
     // Giroscópio a cada 500 µs (2000 Hz, o máximo dele).
     static constexpr uint32_t PERIODO_GIRO_US = 500;
     static constexpr unsigned long CALIBRACAO_MS = 2000;
@@ -221,6 +244,7 @@ class FuegoAuto : public CombatStrategy {
     void buscaAndarDistancia();
     void manterRumo();
     void buscaLinha();
+    void executarRota();
 
   public:
     // Buscas que aparecem no site, na ordem do site. A primeira é a padrão.
@@ -236,6 +260,7 @@ class FuegoAuto : public CombatStrategy {
         {BUSCA_ANDAR_DISTANCIA, "Teste Distância", &FuegoAuto::buscaAndarDistancia},
         {BUSCA_MANTER_RUMO, "Teste Rumo", &FuegoAuto::manterRumo},
         {BUSCA_LINHA, "Teste Queda", &FuegoAuto::buscaLinha},
+        {BUSCA_ROTA, "Teste Rota", &FuegoAuto::executarRota},
     };
 };
 // O main_auto.cpp cria a estratégia por este nome.
