@@ -8,6 +8,7 @@
 enum Busca : int {
     BUSCA_GIRO_ANGULO = 1,
     BUSCA_ANDAR_DISTANCIA = 2,
+    BUSCA_MANTER_RUMO = 3, // só teste do site, não é busca do AUTO
 };
 
 class FuegoAuto : public CombatStrategy {
@@ -69,6 +70,16 @@ class FuegoAuto : public CombatStrategy {
     // 0 desliga a correção: anda só por tempo, pra comparar com e sem giroscópio.
     static inline Parametro KP_RUMO{"Andar", "Kp do rumo (decimos de % por grau)", "and_kp", 30, 0, 200};
 
+    // MANTER RUMO: segura a direção em que o robô estava na largada (gire o
+    // dohyo e ele compensa). Mesmo controle proporcional do giro, com alvo 0 e
+    // sem fim: dentro da TOLERANCIA freia, fora dela volta a corrigir. Só para
+    // quando tocarem no botão de novo. Parâmetros separados dos do giro porque
+    // aqui o robô trabalha quase sempre perto do alvo.
+    static inline Parametro RUMO_KP{"Rumo", "Kp (decimos de % por grau)", "rumo_kp", 20, 1, 200};
+    static inline Parametro RUMO_VEL_MAX{"Rumo", "Velocidade maxima (%)", "rumo_vmax", 70, 0, 100};
+    static inline Parametro RUMO_VEL_MIN{"Rumo", "Velocidade minima (%)", "rumo_vmin", 25, 0, 100};
+    static inline Parametro RUMO_TOLERANCIA{"Rumo", "Tolerancia (graus)", "rumo_tol", 2, 0, 45};
+
     // Giroscópio a cada 500 µs (2000 Hz, o máximo dele).
     static constexpr uint32_t PERIODO_GIRO_US = 500;
     static constexpr unsigned long CALIBRACAO_MS = 2000;
@@ -100,6 +111,7 @@ class FuegoAuto : public CombatStrategy {
     double _velFreada = 0;
     unsigned long _duracaoMs = 0;
     bool _chegou = false; // o giro entrou na tolerância
+    double _erroMax = 0;  // maior desvio do rumo no teste, em graus
 
     size_t _teste = 0;
     bool _assentando = false;
@@ -120,6 +132,7 @@ class FuegoAuto : public CombatStrategy {
 
     void buscaGiroAngulo();
     void buscaAndarDistancia();
+    void manterRumo();
 
   public:
     // Buscas que aparecem no site, na ordem do site. A primeira é a padrão.
@@ -132,6 +145,7 @@ class FuegoAuto : public CombatStrategy {
     static constexpr OpcaoBuscaFn<BuscaFn> TESTES[] = {
         {BUSCA_GIRO_ANGULO, "Teste Giro", &FuegoAuto::buscaGiroAngulo},
         {BUSCA_ANDAR_DISTANCIA, "Teste Distância", &FuegoAuto::buscaAndarDistancia},
+        {BUSCA_MANTER_RUMO, "Teste Rumo", &FuegoAuto::manterRumo},
     };
 };
 // O main_auto.cpp cria a estratégia por este nome.

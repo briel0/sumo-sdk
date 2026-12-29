@@ -107,6 +107,36 @@ O ângulo do serial é o do instante da freada. Depois disso o robô ainda escor
 
 ---
 
+## Manter Rumo (Teste Rumo)
+
+O robô segura a direção em que estava na largada: gire o dohyo e ele gira ao contrário. Só existe como botão no site, não como busca do AUTO.
+
+1. Robô no **centro** do dohyo, parado.
+2. Toque em **Teste Rumo** e espere os 2 s de calibração.
+3. Gire o dohyo em torno do robô, sem arrastar. Ele segura para onde aponta, não onde está: fora do centro, é carregado junto.
+4. Toque no botão de novo para parar.
+
+O teste **não tem tempo máximo**. Se o celular desconectar ou o sinal do Z estiver trocado, ele pode ficar girando até ser desligado.
+
+| Parâmetro (grupo "Rumo") | Padrão | Faixa |
+|---|---|---|
+| Kp (décimos de % por grau) | 20 | 1 a 200 |
+| Velocidade máxima (%) | 70 | 0 a 100 |
+| Velocidade mínima (%) | 25 | 0 a 100 |
+| Tolerância (graus) | 2 | 0 a 45 |
+
+Na tabela, **erro max** é o maior desvio durante o teste (quanto ele ficou atrás do dohyo) e **erro final** é o desvio na hora da parada. Para comparar dois ajustes, gire o dohyo de um jeito parecido nos dois.
+
+| O que acontece | O que tentar |
+|---|---|
+| Dispara girando sem parar | Sinal do Z trocado (`IMU_INVERTIDO`) |
+| Fica tremendo em volta do rumo | Baixe a velocidade mínima ou aumente a tolerância |
+| Fica muito atrás do dohyo | Suba o Kp |
+| Passa do rumo e volta | Baixe o Kp ou a velocidade mínima |
+| Não corrige desvios pequenos, motor zumbindo | Suba a velocidade mínima |
+
+---
+
 ## Andar por Distância
 
 Anda para frente por um tempo calculado a partir dos cm, enquanto o giroscópio segura o rumo do começo:
