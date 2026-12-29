@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Desenho de rota</title>
+<meta name="claude:search" content="Editor de rota para robô de minissumô: posicione o robô num dohyo desenhado em escala, toque para marcar os pontos por onde ele passa e simule o caminho. Protótipo só de tela, em verde e preto, sem ligação com robô.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<!-- Protótipo da tela de desenho da movimentação inicial: não fala com o robô.
+     Unidades em cm, origem no centro do dohyo, +y na direção do adversário.
+     Rumo em graus, 0 = de frente pro adversário, positivo = anti-horário (o
+     mesmo sinal do giroscópio do Fuego). -->
+<style>
+    :root {
+        --void: #062406; --panel: #000; --accent: #009541; --fill: #1A5933;
+        --soft: #8EC49F; --ink: #C7D9CD; --muted: #75716B; --alert: #D20733; --warn: #E0A100;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0 auto; max-width: 480px; padding: 12px 16px 40px;
+        background: var(--void); color: var(--ink);
+        font-family: Figtree, system-ui, sans-serif; font-size: 0.9rem;
+        user-select: none; -webkit-user-select: none;
+    }
+    h1 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 1.1rem; color: var(--accent); margin: 0; text-transform: uppercase; }
+    .sub { color: var(--muted); font-size: 0.75rem; margin: 2px 0 10px; }
+    canvas { display: block; width: 100%; touch-action: none; }
+    button {
+        background: var(--void); color: var(--ink); border: 2px solid var(--muted); border-radius: 3px;
+        font: 600 0.75rem Figtree, system-ui, sans-serif; text-transform: uppercase; padding: 11px 4px; cursor: pointer;
+    }
+    button:active { filter: brightness(1.4); }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button.on { border-color: var(--accent); color: var(--accent); }
+    button.primary { background: var(--fill); border-color: var(--accent); }
+    .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 8px; }
+    .label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 14px; }
+    #hint { min-height: 2.6em; margin-top: 8px; color: var(--soft); font-size: 0.8rem; }
+    ol { padding: 0; margin: 8px 0 0; list-style: none; font: 0.75rem 'JetBrains Mono', ui-monospace, monospace; }
+    li { padding: 6px 8px; border-left: 3px solid var(--fill); background: var(--panel); margin-bottom: 3px; }
+    li.bad { border-color: var(--alert); }
+    li.short { border-color: var(--warn); }
+    li small { display: block; color: var(--muted); }
+    input[type=text], input[type=number] {
+        background: var(--panel); color: var(--ink); border: 2px solid var(--fill); border-radius: 3px;
+        padding: 9px; font: 0.85rem Figtree, system-ui, sans-serif; width: 100%; min-width: 0; user-select: text; -webkit-user-select: text;
+    }
+    .saved { display: flex; gap: 6px; margin-top: 6px; }
+    .saved button:first-child { flex: 1; text-align: left; padding-left: 10px; }
+    .saved button:last-child { width: 44px; }
+    details { margin-top: 16px; color: var(--muted); font-size: 0.8rem; }
+    details label { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    details input[type=number] { width: 90px; }
+</style>
+</head>
+<body>
+<h1>Desenho de rota</h1>
+<div class="sub">Protótipo da tela: não envia nada para o robô.</div>
+
+<canvas id="c" aria-label="Dohyo visto de cima. Toque para marcar os pontos da rota."></canvas>
+<div id="hint"></div>
+
+<div class="row">
+    <button id="undo">Desfazer</button>
+    <button id="del">Apagar ponto</button>
+    <button id="mirror">Espelhar</button>
+    <button id="clear">Limpar</button>
+</div>
+
+<div class="label">O robô larga virado</div>
+<div class="row" id="presets">
+    <button data-h="0">De frente</button>
+    <button data-h="90">Esquerda</button>
+    <button data-h="-90">Direita</button>
+    <button data-h="180">De costas</button>
+</div>
+
+<div class="row">
+    <button id="sim" class="primary">▶ Simular</button>
+    <button id="snap" class="on">Encaixar 15°</button>
+</div>
+
+<div class="label">Passos <span id="total"></span></div>
+<ol id="steps"></ol>
+
+<div class="label">Rotas guardadas neste aparelho</div>
+<div class="row" style="grid-template-columns: 2fr 1fr; grid-auto-flow: row;">
+    <input type="text" id="name" placeholder="Nome da rota" maxlength="24">
+    <button id="save">Guardar</button>
+</div>
+<div id="saved"></div>
+
+<details>
+    <summary>Ajustes do protótipo</summary>
+    <label><input type="number" id="vel" value="500" min="50" max="3000"> mm/s andando (só para o tempo estimado)</label>
+    <label><input type="number" id="turn" value="400" min="50" max="2000"> graus/s girando (chute, só para o tempo)</label>
+</details>
+
+<script>
+'use strict';
+const R = 38.5, BORDA = 2.5, HALF = 5, MAX_PONTOS = 8, CURTO_CM = 8;
+const LINHA_Y = 5, LINHA_ESP = 1;                 // shikiri: 10 cm entre as duas
+const CHAVE = 'sumo-rotas';
+
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+
+const novaRota = () => ({ start: { x: 0, y: -11, h: 0 }, pts: [], fim: null });
+let rota = novaRota();
+let sel = -1, drag = null, anim = null, encaixar = true;
+let historico = [];
+let tam = 0, escala = 1;
+
+// ---------- geometria ----------
+const rad = g => g * Math.PI / 180;
+const norm = a => ((a + 180) % 360 + 360) % 360 - 180;
+const frente = h => ({ x: -Math.sin(rad(h)), y: Math.cos(rad(h)) });
+const rumoDe = (a, b) => Math.atan2(-(b.x - a.x), b.y - a.y) * 180 / Math.PI;
+const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+const cantos = (p, h) => {
+    const f = frente(h), l = { x: -f.y, y: f.x };
+    return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) =>
+        ({ x: p.x + HALF * (a * f.x + b * l.x), y: p.y + HALF * (a * f.y + b * l.y) }));
+};
+const naBorda = (p, h) => cantos(p, h).some(c => Math.hypot(c.x, c.y) > R - BORDA);
+
+function limitarCirculo(p, max) {
+    const d = Math.hypot(p.x, p.y);
+    return d > max ? { x: p.x * max / d, y: p.y * max / d } : p;
+}
+
+function limitarRobo() {
+    Object.assign(rota.start, limitarCirculo(rota.start, R - HALF));
+}
+
+// A rota vira o que o robô faria: gira no lugar, depois anda reto.
+function passos() {
+    const out = [];
+    let pos = rota.start, h = rota.start.h;
+    rota.pts.forEach((p, i) => {
+        const cm = dist(pos, p);
+        const alvo = rumoDe(pos, p) + (p.rev ? 180 : 0);
+        const giro = norm(alvo - h);
+        let fora = false;
+        for (let k = 0; k <= 8; k++) fora = fora || naBorda(pos, h + giro * k / 8);
+        const n = Math.max(1, Math.ceil(cm));
+        for (let k = 0; k <= n; k++) {
+            fora = fora || naBorda({ x: pos.x + (p.x - pos.x) * k / n, y: pos.y + (p.y - pos.y) * k / n }, alvo);
+        }
+        out.push({ i, de: pos, para: p, h0: h, giro, cm, rev: p.rev, fora, curto: cm < CURTO_CM });
+        pos = p;
+        h += giro;
+    });
+    if (rota.fim !== null && rota.pts.length) {
+        const giro = norm(rota.fim - h);
+        let fora = false;
+        for (let k = 0; k <= 8; k++) fora = fora || naBorda(pos, h + giro * k / 8);
+        out.push({ i: -1, de: pos, para: pos, h0: h, giro, cm: 0, rev: false, fora, curto: false });
+    }
+    return out;
+}
+
+const textoGiro = g => Math.round(Math.abs(g)) < 1 ? 'segue' : `vira ${Math.round(Math.abs(g))}° ${g > 0 ? 'esq' : 'dir'}`;
+const msGiro = p => Math.abs(p.giro) / (+$('turn').value || 400) * 1000;
+const msReta = p => p.cm * 10000 / (+$('vel').value || 500);
+
+function rumoFinal() {
+    const ps = passos();
+    if (!ps.length) return rota.start.h;
+    const u = ps[ps.length - 1];
+    return u.h0 + u.giro;
+}
+
+// Alças: a do rumo de largada (na frente do robô) e a do olhar final.
+function alcaLargada() {
+    const f = frente(rota.start.h);
+    return { x: rota.start.x + f.x * 10, y: rota.start.y + f.y * 10 };
+}
+function alcaFim() {
+    if (!rota.pts.length) return null;
+    const u = rota.pts[rota.pts.length - 1], f = frente(rumoFinal());
+    return { x: u.x + f.x * 9, y: u.y + f.y * 9 };
+}
+
+// ---------- desenho ----------
+function quadrado(g, p, h, cor, preenche, alfa) {
+    const c = cantos(p, h);
+    g.save();
+    g.globalAlpha = alfa;
+    g.beginPath();
+    c.forEach((q, k) => k ? g.lineTo(q.x, -q.y) : g.moveTo(q.x, -q.y));
+    g.closePath();
+    if (preenche) { g.fillStyle = preenche; g.fill(); }
+    g.lineWidth = 0.6; g.strokeStyle = cor; g.stroke();
+    // lâmina: a aresta da frente
+    g.beginPath(); g.moveTo(c[0].x, -c[0].y); g.lineTo(c[1].x, -c[1].y);
+    g.lineWidth = 1.6; g.stroke();
+    g.restore();
+}
+
+function bolinha(g, p, r, preenche, borda) {
+    g.beginPath(); g.arc(p.x, -p.y, r, 0, 7);
+    g.fillStyle = preenche; g.fill();
+    g.lineWidth = 0.5; g.strokeStyle = borda; g.stroke();
+}
+
+function texto(g, t, p, cor, px) {
+    g.fillStyle = cor;
+    g.font = `700 ${px}px 'JetBrains Mono', monospace`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t, p.x, -p.y);
+}
+
+// Desenha o mundo em cm (a transformação já vem pronta; y é invertido aqui).
+function mundo(g) {
+    g.beginPath(); g.arc(0, 0, R, 0, 7); g.fillStyle = '#e8ece9'; g.fill();
+    g.beginPath(); g.arc(0, 0, R - BORDA, 0, 7); g.fillStyle = '#111'; g.fill();
+
+    g.fillStyle = '#8a5a2b';
+    g.fillRect(-5, LINHA_Y, 10, LINHA_ESP);
+    g.fillRect(-5, -LINHA_Y - LINHA_ESP, 10, LINHA_ESP);
+
+    quadrado(g, { x: 0, y: 11 }, 180, '#75716B', null, 0.7);
+    texto(g, 'ADV', { x: 0, y: 11 }, '#75716B', 2.6);
+
+    // Fantasma do robô no fim da rota, por baixo dos trechos e dos números.
+    const ult = rota.pts[rota.pts.length - 1];
+    if (ult) quadrado(g, ult, rumoFinal(), '#8EC49F', null, 0.6);
+
+    const ps = passos();
+    for (const p of ps) {
+        const cor = p.fora ? '#D20733' : p.curto && p.i >= 0 ? '#E0A100' : '#009541';
+        if (p.i < 0) continue;
+        g.beginPath(); g.moveTo(p.de.x, -p.de.y); g.lineTo(p.para.x, -p.para.y);
+        g.lineWidth = 1.2; g.strokeStyle = cor;
+        g.setLineDash(p.rev ? [2, 1.5] : []);
+        g.stroke(); g.setLineDash([]);
+        // seta no meio: aponta pra onde o robô anda
+        const m = { x: (p.de.x + p.para.x) / 2, y: (p.de.y + p.para.y) / 2 };
+        const d = frente(rumoDe(p.de, p.para)), l = { x: -d.y, y: d.x };
+        if (p.cm > 3) {
+            g.beginPath();
+            g.moveTo(m.x + d.x * 2, -(m.y + d.y * 2));
+            g.lineTo(m.x - d.x + l.x * 1.8, -(m.y - d.y + l.y * 1.8));
+            g.lineTo(m.x - d.x - l.x * 1.8, -(m.y - d.y - l.y * 1.8));
+            g.fillStyle = cor; g.fill();
+        }
+        if (p.cm >= CURTO_CM) {
+            texto(g, `${Math.round(p.cm)}${p.rev ? ' ré' : ''}`, { x: m.x + l.x * 4, y: m.y + l.y * 4 }, '#C7D9CD', 2.8);
+        }
+    }
+
+    rota.pts.forEach((p, i) => {
+        bolinha(g, p, i === sel ? 3.2 : 2.5, i === sel ? '#fff' : '#062406', '#8EC49F');
+        texto(g, i + 1, p, i === sel ? '#062406' : '#fff', 2.8);
+    });
+    const af = alcaFim();
+    if (af) bolinha(g, af, 1.9, rota.fim === null ? '#111' : '#8EC49F', '#8EC49F');
+
+    quadrado(g, rota.start, rota.start.h, '#009541', 'rgba(26,89,51,0.85)', 1);
+    bolinha(g, alcaLargada(), 1.9, '#009541', '#fff');
+
+    if (anim && anim.pose) quadrado(g, anim.pose, anim.pose.h, '#fff', 'rgba(255,255,255,0.35)', 1);
+}
+
+function desenhar() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const k = devicePixelRatio || 1;
+    ctx.setTransform(k * escala, 0, 0, k * escala, k * tam / 2, k * tam / 2);
+    mundo(ctx);
+
+    // Lupa: o dedo cobre o ponto, então mostra o que está embaixo num canto.
+    if (drag && drag.lupa) {
+        const r = tam * 0.17;
+        const cx = drag.tela.x < tam / 2 ? tam - r - 2 : r + 2, cy = r + 2;
+        const zoom = escala * 2.2, f = drag.lupa;
+        ctx.save();
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
+        ctx.fillStyle = '#062406'; ctx.fill();
+        ctx.clip();
+        ctx.setTransform(k * zoom, 0, 0, k * zoom, k * (cx - f.x * zoom), k * (cy + f.y * zoom));
+        mundo(ctx);
+        ctx.setTransform(k, 0, 0, k, 0, 0);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy);
+        ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy + 8);
+        ctx.stroke();
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(cx * k, cy * k, r * k, 0, 7);
+        ctx.strokeStyle = '#009541'; ctx.lineWidth = 2 * k; ctx.stroke();
+    }
+}
+
+function atualizar() {
+    desenhar();
+    const ps = passos();
+    $('steps').replaceChildren(...ps.map((p, n) => {
+        const li = document.createElement('li');
+        li.className = p.fora ? 'bad' : p.curto && p.i >= 0 ? 'short' : '';
+        li.textContent = `${n + 1}. ${textoGiro(p.giro)}` + (p.i >= 0 ? ` · ${p.rev ? 'ré' : 'anda'} ${Math.round(p.cm)} cm` : ' (olhar final)');
+        const aviso = p.fora ? 'Encosta na borda branca.' : p.curto && p.i >= 0 ? 'Trecho curto: a distância sai imprecisa.' : '';
+        if (aviso) li.append(Object.assign(document.createElement('small'), { textContent: aviso }));
+        return li;
+    }));
+    const ms = ps.reduce((s, p) => s + msGiro(p) + msReta(p), 0);
+    $('total').textContent = ps.length ? `· cerca de ${(ms / 1000).toFixed(1)} s` : '';
+    $('undo').disabled = !historico.length;
+    $('del').disabled = sel < 0;
+    $('sim').disabled = !ps.length;
+    $('sim').textContent = anim ? '■ Parar' : '▶ Simular';
+    document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', +b.dataset.h === norm(rota.start.h) || (b.dataset.h === '180' && norm(rota.start.h) === -180)));
+    $('hint').textContent =
+        !rota.pts.length ? 'Toque no dohyo para marcar por onde o robô passa. Arraste o robô para posicionar e a bolinha da frente para girar.' :
+        sel >= 0 ? `Ponto ${sel + 1} selecionado: arraste para mover ou apague.` :
+        rota.pts.length >= MAX_PONTOS ? `Limite de ${MAX_PONTOS} pontos.` :
+        'Toque num trecho para alternar frente e ré. A bolinha depois do último ponto define para onde o robô termina olhando.';
+}
+
+// ---------- interação ----------
+function lembrar(antes) {
+    if (antes === JSON.stringify(rota)) return;
+    historico.push(antes);
+    if (historico.length > 50) historico.shift();
+}
+function mudar(fn) {
+    parar();
+    const antes = JSON.stringify(rota);
+    fn();
+    limitarRobo();
+    lembrar(antes);
+    atualizar();
+}
+
+function doEvento(e) {
+    const r = canvas.getBoundingClientRect();
+    const tela = { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { tela, p: { x: (tela.x - tam / 2) / escala, y: -(tela.y - tam / 2) / escala } };
+}
+
+function distSegmento(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return dist(p, { x: a.x + t * dx, y: a.y + t * dy });
+}
+
+function acharAlvo(p) {
+    const tol = 22 / escala;   // alvo de toque de uns 44 px
+    const candidatos = [{ tipo: 'girar', d: dist(p, alcaLargada()) }];
+    rota.pts.forEach((q, i) => candidatos.push({ tipo: 'ponto', i, d: dist(p, q) }));
+    const af = alcaFim();
+    if (af) candidatos.push({ tipo: 'fim', d: dist(p, af) });
+    const perto = candidatos.filter(c => c.d < tol).sort((a, b) => a.d - b.d)[0];
+    if (perto) return perto;
+    if (dist(p, rota.start) < HALF + 1) return { tipo: 'robo' };
+    let de = rota.start;
+    for (let i = 0; i < rota.pts.length; i++) {
+        if (distSegmento(p, de, rota.pts[i]) < 12 / escala) return { tipo: 'trecho', i };
+        de = rota.pts[i];
+    }
+    return { tipo: 'novo' };
+}
+
+// Ponto i a partir do anterior: ângulo de 15 em 15 (contado do rumo de
+// largada, pra o giro sair redondo) e distância em cm inteiros.
+function encaixe(p, i) {
+    p = limitarCirculo(p, R - BORDA - HALF / 2);
+    if (!encaixar) return p;
+    const de = i > 0 ? rota.pts[i - 1] : rota.start;
+    const cm = Math.round(dist(de, p));
+    const h = rota.start.h + Math.round(norm(rumoDe(de, p) - rota.start.h) / 15) * 15;
+    const f = frente(h);
+    return { x: de.x + f.x * cm, y: de.y + f.y * cm };
+}
+const encaixeRumo = h => encaixar ? norm(Math.round(h / 15) * 15) : norm(h);
+
+canvas.addEventListener('pointerdown', e => {
+    if (drag || !e.isPrimary) return;
+    parar();
+    canvas.setPointerCapture(e.pointerId);
+    const { tela, p } = doEvento(e);
+    const alvo = acharAlvo(p);
+    drag = { ...alvo, tela, origem: tela, moveu: false, antes: JSON.stringify(rota), lupa: null,
+             desloc: { x: rota.start.x - p.x, y: rota.start.y - p.y } };
+    if (alvo.tipo === 'novo' && rota.pts.length < MAX_PONTOS) {
+        sel = -1;
+        rota.pts.push({ ...encaixe(p, rota.pts.length), rev: false });
+        drag.i = rota.pts.length - 1;
+        drag.lupa = rota.pts[drag.i];
+    }
+    atualizar();
+});
+
+canvas.addEventListener('pointermove', e => {
+    if (!drag || !e.isPrimary) return;
+    const { tela, p } = doEvento(e);
+    drag.tela = tela;
+    if (Math.hypot(tela.x - drag.origem.x, tela.y - drag.origem.y) > 6) drag.moveu = true;
+    const novo = drag.tipo === 'novo' && drag.i !== undefined;
+    if (!drag.moveu && !novo) return;
+
+    if (novo || drag.tipo === 'ponto') {
+        Object.assign(rota.pts[drag.i], encaixe(p, drag.i));
+        drag.lupa = rota.pts[drag.i];
+    } else if (drag.tipo === 'robo') {
+        rota.start.x = Math.round(p.x + drag.desloc.x);
+        rota.start.y = Math.round(p.y + drag.desloc.y);
+        limitarRobo();
+        drag.lupa = rota.start;
+    } else if (drag.tipo === 'girar') {
+        rota.start.h = encaixeRumo(rumoDe(rota.start, p));
+    } else if (drag.tipo === 'fim') {
+        rota.fim = encaixeRumo(rumoDe(rota.pts[rota.pts.length - 1], p));
+    }
+    atualizar();
+});
+
+function soltar(e) {
+    if (!drag || !e.isPrimary) return;
+    const d = drag;
+    drag = null;
+    if (e.type === 'pointercancel') {
+        rota = JSON.parse(d.antes);
+    } else {
+        if (!d.moveu && d.tipo === 'ponto') sel = sel === d.i ? -1 : d.i;
+        else if (!d.moveu && d.tipo === 'trecho') rota.pts[d.i].rev = !rota.pts[d.i].rev;
+        else if (!d.moveu && d.tipo === 'fim') rota.fim = null;
+        lembrar(d.antes);
+    }
+    atualizar();
+}
+canvas.addEventListener('pointerup', soltar);
+canvas.addEventListener('pointercancel', soltar);
+
+$('undo').onclick = () => { parar(); if (historico.length) { rota = JSON.parse(historico.pop()); sel = -1; atualizar(); } };
+$('del').onclick = () => mudar(() => {
+    rota.pts.splice(sel, 1);
+    sel = -1;
+    if (!rota.pts.length) rota.fim = null;
+});
+$('clear').onclick = () => mudar(() => { rota.pts = []; rota.fim = null; sel = -1; });
+$('mirror').onclick = () => mudar(() => {
+    rota.start.x *= -1;
+    rota.start.h = norm(-rota.start.h);
+    rota.pts.forEach(p => p.x *= -1);
+    if (rota.fim !== null) rota.fim = norm(-rota.fim);
+});
+$('presets').onclick = e => {
+    const h = e.target.dataset.h;
+    if (h !== undefined) mudar(() => rota.start.h = +h);
+};
+$('snap').onclick = () => { encaixar = !encaixar; $('snap').classList.toggle('on', encaixar); };
+$('vel').oninput = $('turn').oninput = atualizar;
+
+// ---------- simulação ----------
+function parar() {
+    if (!anim) return;
+    cancelAnimationFrame(anim.id);
+    anim = null;
+    atualizar();
+}
+
+$('sim').onclick = () => {
+    if (anim) return parar();
+    const ps = passos();
+    let t0 = null;
+    anim = { pose: { ...rota.start } };
+    const quadro = agora => {
+        t0 ??= agora;
+        let t = agora - t0, pose = null;
+        for (const p of ps) {
+            const g = msGiro(p), a = msReta(p);
+            if (t < g) { pose = { x: p.de.x, y: p.de.y, h: p.h0 + p.giro * t / g }; break; }
+            t -= g;
+            if (t < a) {
+                const k = t / a;
+                pose = { x: p.de.x + (p.para.x - p.de.x) * k, y: p.de.y + (p.para.y - p.de.y) * k, h: p.h0 + p.giro };
+                break;
+            }
+            t -= a;
+        }
+        // No fim fica parado meio segundo na pose final antes de sumir.
+        if (!pose && t > 500) return parar();
+        if (pose) anim.pose = pose;
+        desenhar();
+        anim.id = requestAnimationFrame(quadro);
+    };
+    anim.id = requestAnimationFrame(quadro);
+    atualizar();
+};
+
+// ---------- rotas guardadas ----------
+function lerRotas() {
+    try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { return {}; }
+}
+function gravarRotas(r) {
+    try { localStorage.setItem(CHAVE, JSON.stringify(r)); return true; } catch { return false; }
+}
+function listar() {
+    const r = lerRotas();
+    $('saved').replaceChildren(...Object.keys(r).sort().map(nome => {
+        const div = document.createElement('div');
+        div.className = 'saved';
+        const abrir = Object.assign(document.createElement('button'), { textContent: nome });
+        abrir.onclick = () => { mudar(() => { rota = structuredClone(r[nome]); sel = -1; }); $('name').value = nome; };
+        // Dois toques para apagar: o primeiro só arma.
+        const x = Object.assign(document.createElement('button'), { textContent: '×', title: 'Apagar' });
+        x.onclick = () => {
+            if (!x.classList.contains('on')) { x.classList.add('on'); x.textContent = '?'; return; }
+            delete r[nome]; gravarRotas(r); listar();
+        };
+        div.append(abrir, x);
+        return div;
+    }));
+}
+$('save').onclick = () => {
+    const nome = $('name').value.trim() || `Rota ${Object.keys(lerRotas()).length + 1}`;
+    const r = lerRotas();
+    r[nome] = rota;
+    if (gravarRotas(r)) { $('name').value = nome; listar(); }
+    else $('hint').textContent = 'Este navegador não deixou guardar a rota.';
+};
+
+// ---------- início ----------
+new ResizeObserver(() => {
+    tam = canvas.clientWidth;
+    escala = tam / (2 * R + 3);
+    const k = devicePixelRatio || 1;
+    canvas.style.height = tam + 'px';
+    canvas.width = canvas.height = Math.round(tam * k);
+    desenhar();
+}).observe(canvas);
+listar();
+// Publicado como artifact, mantém o desenho quando a página é atualizada.
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ rota }));
+const iniciar = d => { if (d?.rota) rota = d.rota; atualizar(); };
+hot?.ready ? hot.ready(iniciar) : iniciar(hot?.data);
+</script>
+</body>
+</html>
