@@ -59,6 +59,7 @@ namespace {
         // Testes de bancada do robô (CombatStrategy).
         CMD_ROBOT_TEST = 0x0D,       // iniciar:u8, indice:u8 -> ack
         CMD_GET_TEST_RESULT = 0x0E,  // -> JSON do último resultado
+        CMD_SET_ROUTE = 0x0F,        // n:u8, n x (giro:i16, cm:i16) -> ack
     };
 
     // Quantos bytes do perfil vão em cada resposta do
@@ -242,6 +243,27 @@ void BleConfigServer::handleWrite(BLECharacteristic *characteristic) {
             characteristic->setValue((uint8_t *)s_resultSnapshot, strlen(s_resultSnapshot));
             return;
 
+        case CMD_SET_ROUTE: {
+            const size_t quantos = bufferSize >= 2 ? buffer[1] : 0;
+            if(!_routeCallback || quantos < 1 || quantos > MAX_TRECHOS_ROTA || bufferSize < 2 + quantos * 4) {
+                ack = ACK_ERROR;
+                break;
+            }
+            TrechoRota trechos[MAX_TRECHOS_ROTA];
+            for(size_t i = 0; i < quantos; i++) {
+                const uint8_t *t = buffer + 2 + i * 4;
+                trechos[i].giro = (int16_t)(t[0] | (t[1] << 8));
+                trechos[i].cm = (int16_t)(t[2] | (t[3] << 8));
+                if(abs(trechos[i].giro) > 180 || abs(trechos[i].cm) > 200) {
+                    ack = ACK_ERROR;
+                }
+            }
+            if(ack == ACK_OK) {
+                _routeCallback(trechos, quantos);
+            }
+            break;
+        }
+
         case CMD_SET_STRATEGY:
             if(bufferSize < 5) {
                 ack = ACK_ERROR;
@@ -334,7 +356,7 @@ void BleConfigServer::begin() {
     montarPerfilJson(_profileJson, Config::ROBOT_NAME, Config::ABERTURAS,
                      sizeof(Config::ABERTURAS) / sizeof(Config::ABERTURAS[0]), ActiveAuto::BUSCAS,
                      sizeof(ActiveAuto::BUSCAS) / sizeof(ActiveAuto::BUSCAS[0]), Config::NUM_SERVOS > 0, _testNames,
-                     _numTests);
+                     _numTests, _routeCallback != nullptr);
     // O app antigo lê o perfil de uma vez só (CMD_GET_PROFILE), que corta em
     // 512 bytes. O site atual lê em pedaços e não tem esse limite.
     Serial.printf("[BLE] Perfil do site: %u bytes%s\n", (unsigned)_profileJson.length(),

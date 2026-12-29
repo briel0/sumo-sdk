@@ -41,7 +41,7 @@ class BenchPanel {
     void stopRobotTest();
 
   private:
-    static constexpr size_t MAX_TESTES = 4;
+    static constexpr size_t MAX_TESTES = 8;
 
     void runRobotTest();
     void finishRobotTest();
@@ -70,6 +70,9 @@ class BenchPanel {
     volatile bool _pedidoIniciar = false;
     volatile bool _pedidoParar = false;
     volatile uint8_t _testePedido = 0;
+    TrechoRota _rota[MAX_TRECHOS_ROTA] = {};
+    size_t _trechosRota = 0;
+    volatile bool _rotaNova = false;
     bool _testingRobot = false;
     uint8_t _testeAtual = 0;
     // Muda a cada boot: é por ele que o site sabe que o robô reiniciou e

@@ -51,6 +51,13 @@ void BenchPanel::begin() {
             _pedidoParar = true;
         }
     });
+    if(_strategy.aceitaRota()) {
+        _server.setRouteCallback([this](const TrechoRota *trechos, size_t quantos) {
+            memcpy(_rota, trechos, quantos * sizeof(TrechoRota));
+            _trechosRota = quantos;
+            _rotaNova = true;
+        });
+    }
     _boot = esp_random();
     publishTestResult("");
 
@@ -93,6 +100,9 @@ void BenchPanel::applyWeaponCommand() {
 
 void BenchPanel::publishSensorReadout() {
     // Ler sensor durante um teste atrapalharia o compasso dele.
+    if(_testingSensor && !_testingRobot) {
+        _strategy.amostrarSensores();
+    }
     if(_testingSensor && !_testingRobot && millis() - _lastReadoutMs >= INTERVALO_READOUT_MS) {
         _lastReadoutMs = millis();
         _server.setTestReadout(_strategy.getSensorStatusJSON());
@@ -139,6 +149,12 @@ void BenchPanel::runRobotTest() {
 }
 
 void BenchPanel::runMotionTests() {
+    // Antes do pedido de iniciar: o site manda a rota e logo depois o teste.
+    // Com teste rodando ela espera, pra não mudar no meio do percurso.
+    if(_rotaNova && !_testingRobot) {
+        _rotaNova = false;
+        _strategy.definirRota(_rota, _trechosRota);
+    }
     if(_pedidoIniciar) {
         stopRobotTest(); // também consome o pedido
         _testingMotor = false;

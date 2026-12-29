@@ -143,7 +143,37 @@ Na tabela, **erro max** é o maior desvio durante o teste (quanto ele ficou atr�
 
 ---
 
+## Busca Linha
+
+Portada da Busca Linha do [g06rossi/fuego](https://github.com/g06rossi/fuego), com distâncias em cm e giros em graus. Anda reto até um sensor de linha (QRE nos GPIO 34 e 39) ver a borda, dá 7 cm de ré e gira 120°. Com um sensor, gira para o lado oposto ao da linha; com os dois, começa no lado escolhido no site e inverte a cada vez. Não termina sozinha.
+
+Na leitura de sensores, **"Queda no ultimo 1s (graus)"** mostra quanto a frente abaixou, do mesmo jeito que a busca mede: serve para escolher o limiar.
+
+**Queda:** se a frente abaixar mais que "Queda (graus)" em 200 ms, o robô faz a mesma ré e giro, mesmo sem os QRE verem a linha; como a queda não tem lado, o giro alterna. O eixo e o sinal dependem da montagem: rode o **Teste Queda** e abaixe a frente de uma vez. Se não der ré, troque o "Eixo da inclinacao"; se der ré ao **levantar** a frente, troque "Inverter o sinal". Ré à toa: suba os graus. Caiu sem reagir: baixe.
+
+Antes de largar, confira os limiares (grupo "Linha"): na leitura de sensores, "Linha Esq" e "Linha Dir" no preto e no branco. O limiar fica entre os dois; branco é o valor **menor**.
+
+Calibre primeiro o giro e a distância: a ré usa os números do grupo "Andar", e o giro os do grupo "Giro". Os parâmetros próprios ficam no grupo "Busca Linha". O **Teste Queda** espera **parado** e ignora os sensores de linha: só a inclinação faz dar ré e girar. Roda até tocarem no botão de novo.
+
+## Rota desenhada (Teste Rota)
+
+No site, em **Testes do Robô**, toque em **Desenhar rota**, marque o caminho no dohyo, dê um nome e **Guardar**. Feche o desenho, escolha a rota na lista e toque em **Teste Rota**. O robô calibra o zero parado por 2 s e percorre o desenho; para onde ele está virado nesse momento é o rumo de largada do desenho.
+
+Cada trecho é um giro no lugar seguido de uma reta, com uma pausa entre os dois (grupo "Rota"). O giro usa o grupo "Giro" e a reta o grupo "Andar": **calibre os dois antes**. Trechos curtos (menos de 8 cm) saem imprecisos.
+
+Linha ou queda **andando para a frente** abandonam a rota e o robô para. **De ré não há proteção**, porque os sensores são da frente.
+
+| Coluna | O que é |
+|---|---|
+| fim | completa, linha, queda, giro travou, interrompido ou sem rota |
+| trechos | quantos trechos terminou |
+| erro de rumo | diferença entre o rumo final e o do último trecho, em graus |
+
+Ainda não vale na luta: a rota só roda pelo botão de teste.
+
 ## Andar por Distância
+
+No **Teste Distância**, a coluna **cm acel** é a distância estimada pelo acelerômetro, do começo até 500 ms depois da freada. É só para comparar: não controla o robô, e inclinação e vibração viram erro. A referência continua sendo a régua.
 
 Anda para frente por um tempo calculado a partir dos cm, enquanto o giroscópio segura o rumo do começo:
 

@@ -2,6 +2,7 @@
 #include "CombatStrategy.hpp"
 #include "ImuSensor.hpp"
 #include "Parametros.hpp"
+#include "QRE1113.hpp"
 #include "RobotTypes.hpp"
 
 // Ids de busca que chegam do site (AutoStrategy::busca).
@@ -9,6 +10,8 @@ enum Busca : int {
     BUSCA_GIRO_ANGULO = 1,
     BUSCA_ANDAR_DISTANCIA = 2,
     BUSCA_MANTER_RUMO = 3, // só teste do site, não é busca do AUTO
+    BUSCA_LINHA = 4,
+    BUSCA_ROTA = 5, // só teste do site, por enquanto
 };
 
 class FuegoAuto : public CombatStrategy {
@@ -19,6 +22,11 @@ class FuegoAuto : public CombatStrategy {
     void configure(const AutoStrategy &cfg) override;
     void engage() override;
     String getSensorStatusJSON() override;
+    void amostrarSensores() override;
+    bool aceitaRota() const override {
+        return true;
+    }
+    void definirRota(const TrechoRota *trechos, size_t quantos) override;
 
     // Os mesmos movimentos das buscas, disparados pelo site com o resultado
     // na tela.
@@ -34,6 +42,19 @@ class FuegoAuto : public CombatStrategy {
     // Se o giroscópio não subiu no boot, o robô não gira: sem a medida, o giro
     // não teria como parar a não ser pelo tempo máximo.
     bool _imuOk = false;
+
+    // Distância ESTIMADA pelo acelerômetro, só pra comparar com a régua no
+    // Teste Distância: não controla nada. Inclinação e vibração viram erro que
+    // cresce com o quadrado do tempo.
+    bool _accelOk = false;
+    static constexpr uint32_t PERIODO_ACCEL_US = 2500; // 400 Hz, a taxa dele
+    double _zeroAx = 0, _zeroAy = 0;                   // m/s² em repouso
+    double _vx = 0, _vy = 0;                           // m/s
+    double _x = 0, _y = 0;                             // m
+    uint32_t _ultimoAccelUs = 0;
+    uint32_t _inicioAccelUs = 0;
+    void integrarAccel(uint32_t agora);
+    double distanciaAccelCm();
 
     // GIRO POR ÂNGULO: gira no próprio eixo até ANGULO_ALVO e para. Controle
     // proporcional: velocidade = KP x o que falta, entre VEL_MIN e VEL_MAX. Se
@@ -82,6 +103,92 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro RUMO_VEL_MAX{"Rumo", "Velocidade maxima (%)", "rumo_vmax", 70, 0, 100};
     static inline Parametro RUMO_VEL_MIN{"Rumo", "Velocidade minima (%)", "rumo_vmin", 25, 0, 100};
     static inline Parametro RUMO_TOLERANCIA{"Rumo", "Tolerancia (graus)", "rumo_tol", 2, 0, 45};
+
+    // BUSCA LINHA (da Busca Linha do g06rossi/fuego, em cm e graus): anda reto
+    // até um QRE ver a borda, dá ré e gira. Um sensor: gira pro lado oposto ao
+    // da linha. Os dois: começa no lado escolhido no site e inverte a cada vez.
+    // A ré usa a calibração do grupo "Andar" (velocidade, mm/s e atraso); o
+    // giro usa a do grupo "Giro". Não termina sozinha.
+    static inline Parametro LINHA_VEL_CRUZEIRO{"Busca Linha", "Velocidade do cruzeiro (%)", "bl_vel", 47, 0, 100};
+    static inline Parametro LINHA_RECUO_CM{"Busca Linha", "Re na linha (cm)", "bl_re", 7, 1, 50};
+    static inline Parametro LINHA_GIRO_GRAUS{"Busca Linha", "Giro na linha (graus)", "bl_giro", 120, 0, 360};
+
+    // QUEDA na Busca Linha: se a frente abaixou mais que QUEDA_GRAUS em
+    // relação a qualquer ponto dos últimos 200 ms, faz a mesma ré e giro da
+    // linha. A janela esquece o passado, então o erro acumulado do giroscópio
+    // não importa e não há o que recalibrar. O eixo e o sinal dependem de como
+    // o módulo está montado.
+    static inline Parametro QUEDA_GRAUS{"Queda", "Frente abaixou (graus, 0 desliga)", "q_graus", 4, 0, 45};
+    static inline Parametro QUEDA_EIXO{"Queda", "Eixo da inclinacao (0 = X, 1 = Y)", "q_eixo", 0, 0, 1};
+    static inline Parametro QUEDA_INVERTIDA{"Queda", "Inverter o sinal (0 ou 1)", "q_inv", 0, 0, 1};
+
+    static constexpr unsigned long QUEDA_AMOSTRA_MS = 5;
+    static constexpr int QUEDA_AMOSTRAS = 40; // 40 x 5 ms = 200 ms
+    double _zeroX = 0, _zeroY = 0;            // dps parado
+    double _inclinacao = 0;                   // graus, positivo = frente abaixando
+    float _janela[QUEDA_AMOSTRAS] = {};
+    int _janelaPos = 0;
+    unsigned long _janelaMs = 0;
+    int _quedas = 0;
+    // O Teste Queda é a Busca Linha sem os QRE e sem cruzeiro: fica parado e só
+    // a inclinação faz dar ré e girar.
+    bool _ignorarLinha = false;
+    void zerarJanela();
+    // Quanto a frente abaixou, em graus, em relação à janela. É o número que
+    // se compara com QUEDA_GRAUS.
+    double quedaAtual(unsigned long agora);
+    // Soma a última leitura do giroscópio em _inclinacao.
+    void integrarInclinacao(double dt);
+
+    // Leitura de sensores: maior queda de cada décimo do último segundo.
+    static constexpr int PICOS = 10;
+    float _picos[PICOS] = {};
+    unsigned long _picoDecimo = 0;
+    uint32_t _amostraUs = 0;
+
+    QRE1113 _linhaEsq;
+    QRE1113 _linhaDir;
+    // Lado do próximo giro com os dois sensores na linha. Começa no escolhido
+    // no site e inverte a cada uso.
+    bool _ladoSiteDireito = false;
+    bool _proximoDireito = false;
+
+    enum class Passo {
+        Cruzeiro,
+        Recuo,
+        Giro,
+    };
+    Passo _passo = Passo::Cruzeiro;
+    bool _viuEsq = false;
+    bool _viuDir = false;
+    double _rumoAlvo = 0;          // ângulo que a reta segura / o giro busca
+    unsigned long _passoMs = 0;    // começo do passo atual
+    int _batidas = 0;
+
+    // Tempo pra andar a distância, pela calibração do grupo "Andar".
+    static unsigned long msParaAndar(int cm);
+    // Reta a `vel` (negativa = ré) segurando o _rumoAlvo.
+    void andarNoRumo(int vel);
+    // Um passo do controle do giro até `alvo` (mesmo ângulo de _anguloGraus).
+    void comandarGiro(double alvo);
+
+    // ROTA desenhada no site: para cada trecho, gira até o rumo, assenta, anda
+    // a distância (ré se negativa) e assenta de novo. Usa o grupo "Giro" e o
+    // grupo "Andar". Linha ou queda andando pra frente abandonam a rota; de ré
+    // não há proteção, porque os sensores são da frente.
+    static inline Parametro ROTA_PAUSA_MS{"Rota", "Pausa apos girar e andar (ms)", "rota_pausa", 100, 0, 1000};
+    enum class PassoRota {
+        Comecar,
+        Girar,
+        Assentar,
+        Andar,
+        Parar,
+    };
+    TrechoRota _rota[MAX_TRECHOS_ROTA] = {};
+    size_t _numTrechos = 0;
+    size_t _trecho = 0;
+    PassoRota _passoRota = PassoRota::Comecar;
+    const char *_fimRota = "";
 
     // Giroscópio a cada 500 µs (2000 Hz, o máximo dele).
     static constexpr uint32_t PERIODO_GIRO_US = 500;
@@ -136,12 +243,15 @@ class FuegoAuto : public CombatStrategy {
     void buscaGiroAngulo();
     void buscaAndarDistancia();
     void manterRumo();
+    void buscaLinha();
+    void executarRota();
 
   public:
     // Buscas que aparecem no site, na ordem do site. A primeira é a padrão.
     static constexpr OpcaoBuscaFn<BuscaFn> BUSCAS[] = {
         {BUSCA_GIRO_ANGULO, "Giro por Ângulo", &FuegoAuto::buscaGiroAngulo},
         {BUSCA_ANDAR_DISTANCIA, "Andar por Distância", &FuegoAuto::buscaAndarDistancia},
+        {BUSCA_LINHA, "Busca Linha", &FuegoAuto::buscaLinha},
     };
 
     // Testes do site, na ordem dos botões. O id diz qual resultado mostrar.
@@ -149,6 +259,8 @@ class FuegoAuto : public CombatStrategy {
         {BUSCA_GIRO_ANGULO, "Teste Giro", &FuegoAuto::buscaGiroAngulo},
         {BUSCA_ANDAR_DISTANCIA, "Teste Distância", &FuegoAuto::buscaAndarDistancia},
         {BUSCA_MANTER_RUMO, "Teste Rumo", &FuegoAuto::manterRumo},
+        {BUSCA_LINHA, "Teste Queda", &FuegoAuto::buscaLinha},
+        {BUSCA_ROTA, "Teste Rota", &FuegoAuto::executarRota},
     };
 };
 // O main_auto.cpp cria a estratégia por este nome.

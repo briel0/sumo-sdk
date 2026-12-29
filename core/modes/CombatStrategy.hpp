@@ -71,6 +71,18 @@ class CombatStrategy {
     virtual void iniciarTeste(size_t i) {
         (void)i;
     }
+    // Rota desenhada no site: só quem sabe percorrê-la responde true. A rota
+    // chega antes do teste, com o robô parado, em até MAX_TRECHOS_ROTA.
+    virtual bool aceitaRota() const {
+        return false;
+    }
+    virtual void definirRota(const TrechoRota *trechos, size_t quantos) {
+        (void)trechos;
+        (void)quantos;
+    }
+    // Chamada a cada frame enquanto o site lê os sensores, para quem precisa
+    // acompanhar um sinal entre uma leitura publicada e a outra.
+    virtual void amostrarSensores() {}
     // Um frame do teste. false = acabou.
     virtual bool rodarTeste() {
         return false;

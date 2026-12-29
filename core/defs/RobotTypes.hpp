@@ -35,6 +35,14 @@ struct MotionSequence {
     int numSteps;
 };
 
+// Um trecho da rota desenhada no site: gira no lugar e depois anda reto.
+struct TrechoRota {
+    int16_t giro; // graus, positivo = anti-horário visto de cima
+    int16_t cm;   // negativo = ré, 0 = só o giro
+};
+// 8 pontos do desenho + o giro final.
+static constexpr size_t MAX_TRECHOS_ROTA = 9;
+
 // Botões do controle que podem disparar uma macro no RC. Cada robô escolhe a
 // macro de cada um no RC_MACROS do seu rc.hpp. X (frentão), Start (polaridade)
 // e os gatilhos têm função fixa e não entram aqui. Bola, setas pra cima e pra
