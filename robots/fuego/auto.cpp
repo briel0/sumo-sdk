@@ -135,11 +135,16 @@ void FuegoAuto::buscaGiroAngulo() {
         return;
     }
 
-    int vel = (int)lround(fabs(erro) * KP / 10.0);
-    vel = max(vel, VEL_MIN.valor());
+    double saida = erro * KP / 10.0 - _velDps * KD / 1000.0;
+    int vel = (int)lround(fabs(saida));
+    // O piso só vale indo pro alvo: é pra vencer o atrito. Freando (sinal
+    // contrário ao do erro), um piso viraria um tranco pra trás.
+    if(saida * erro > 0) {
+        vel = max(vel, VEL_MIN.valor());
+    }
     vel = min(vel, VEL_MAX.valor());
-    // Erro positivo = falta girar no anti-horário = pra esquerda.
-    _drive.spin(erro > 0 ? Direction::Left : Direction::Right, vel);
+    // Saída positiva = empurra no anti-horário = pra esquerda.
+    _drive.spin(saida > 0 ? Direction::Left : Direction::Right, vel);
 }
 
 void FuegoAuto::buscaAndarDistancia() {
@@ -273,6 +278,7 @@ void FuegoAuto::finalizarTeste(String &campos) {
         campo(campos, "fim", _chegou ? "chegou" : "tempo max");
         campo(campos, "ms", String(_duracaoMs));
         campo(campos, "Kp", String(KP.valor()));
+        campo(campos, "Kd", String(KD.valor()));
         campo(campos, "vmax", String(VEL_MAX.valor()));
         campo(campos, "vmin", String(VEL_MIN.valor()));
         campo(campos, "tol", String(TOLERANCIA.valor()));

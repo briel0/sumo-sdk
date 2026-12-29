@@ -49,7 +49,9 @@ Gira no próprio eixo até o ângulo alvo e freia. A cada leitura do giroscópio
 
 ```
 erro       = ângulo alvo − ângulo já girado
-velocidade = |erro| × Kp ÷ 10, presa entre a mínima e a máxima
+saída      = erro × Kp ÷ 10 − velocidade de giro × Kd ÷ 1000
+velocidade = |saída|, presa entre a mínima e a máxima
+saída contrária ao erro → inverte os motores para frear (sem a mínima)
 |erro| ≤ tolerância    → freia e termina
 passou do tempo máximo → freia e termina
 ```
@@ -62,6 +64,7 @@ Se passar do alvo, o erro troca de sinal e ele volta sozinho (devagar, na veloci
 |---|---|---|---|
 | Ângulo alvo (graus) | 90 | −1080 a 1080 | Quanto girar. Positivo = anti-horário visto de cima, negativo = horário. Não é calibração: é o que você quer medir. |
 | Kp (décimos de % por grau) | 20 | 1 a 200 | Onde ele começa a desacelerar. 20 = 2% de motor por grau que falta. |
+| Kd (milésimos de % por grau/s) | 0 | 0 a 500 | Freia antes quanto mais rápido estiver girando. 60 = 6% a menos a cada 100 °/s. 0 desliga. |
 | Velocidade máxima (%) | 70 | 0 a 100 | Teto do motor, usado longe do alvo. |
 | Velocidade mínima (%) | 25 | 0 a 100 | Piso do motor, usado perto do alvo. Abaixo dele o robô não vence o atrito. |
 | Tolerância (graus) | 2 | 0 a 45 | Folga para considerar que chegou. Ao entrar nela, freia. |
@@ -86,11 +89,14 @@ Para saber onde fica cada zona com outros números: desacelera a partir de `vel.
    - Passa do alvo, ou vai e volta: baixe.
    - Demora demais no fim: suba.
 3. **Velocidade máxima**, subindo aos poucos. Se começar a passar do ponto, volte ao Kp.
-4. **Tolerância**, por último, só se sobrar oscilação no fim.
+4. **Kd**, se para girar rápido ele passa do alvo. Comece em 60 e suba de 20 em 20 enquanto o excesso cair.
+   - Ainda passa do alvo: suba.
+   - Para antes e termina devagar, ou treme no fim: baixe.
+5. **Tolerância**, por último, só se sobrar oscilação no fim.
    - Apertada demais (0 ou 1): oscila em volta do alvo e termina pelo tempo máximo.
    - Folgada demais: para cedo, com erro visível.
-5. **Tempo máximo:** só precisa ser maior que o giro mais longo que você testa.
-6. Confira o resultado com **180°, 360° e −90°**. O erro costuma crescer com o ângulo e pode ser diferente em cada sentido.
+6. **Tempo máximo:** só precisa ser maior que o giro mais longo que você testa.
+7. Confira o resultado com **180°, 360° e −90°**. O erro costuma crescer com o ângulo e pode ser diferente em cada sentido.
 
 ### Sintomas
 
