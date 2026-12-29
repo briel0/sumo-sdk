@@ -3,8 +3,8 @@
 #include "Parametros.hpp"
 #include "RobotTypes.hpp"
 
-// Fuego — a máquina: só os motores e o giroscópio (BMI088). Sem sensor de
-// adversário, sem linha, sem arma.
+// Fuego — a máquina: motores, giroscópio (BMI088) e dois sensores de linha.
+// Sem sensor de adversário e sem arma.
 namespace Config {
 
     static constexpr const char *ROBOT_NAME = "Fuego";
@@ -16,6 +16,12 @@ namespace Config {
     static constexpr int LEFT_NEG_PIN = 18;
 
     static constexpr int NUM_SERVOS = 0;
+
+    // Dois QRE1113 analógicos no ADC1. Linha branca = ADC ABAIXO do limiar.
+    static constexpr uint8_t PIN_LINHA_ESQ = 34;
+    static constexpr uint8_t PIN_LINHA_DIR = 39;
+    inline Parametro LINHA_THRESHOLD_ESQ{"Linha", "Limiar da linha esquerda (ADC)", "lin_esq", 3800, 0, 4095};
+    inline Parametro LINHA_THRESHOLD_DIR{"Linha", "Limiar da linha direita (ADC)", "lin_dir", 3800, 0, 4095};
 
     // Sem transistor de alimentação dos sensores.
     static constexpr int PIN_SENSOR_POWER = -1;

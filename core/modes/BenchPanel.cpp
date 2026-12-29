@@ -93,6 +93,9 @@ void BenchPanel::applyWeaponCommand() {
 
 void BenchPanel::publishSensorReadout() {
     // Ler sensor durante um teste atrapalharia o compasso dele.
+    if(_testingSensor && !_testingRobot) {
+        _strategy.amostrarSensores();
+    }
     if(_testingSensor && !_testingRobot && millis() - _lastReadoutMs >= INTERVALO_READOUT_MS) {
         _lastReadoutMs = millis();
         _server.setTestReadout(_strategy.getSensorStatusJSON());

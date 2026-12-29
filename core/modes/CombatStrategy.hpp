@@ -71,6 +71,9 @@ class CombatStrategy {
     virtual void iniciarTeste(size_t i) {
         (void)i;
     }
+    // Chamada a cada frame enquanto o site lê os sensores, para quem precisa
+    // acompanhar um sinal entre uma leitura publicada e a outra.
+    virtual void amostrarSensores() {}
     // Um frame do teste. false = acabou.
     virtual bool rodarTeste() {
         return false;
