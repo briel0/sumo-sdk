@@ -135,11 +135,16 @@ void FuegoAuto::buscaGiroAngulo() {
         return;
     }
 
-    int vel = (int)lround(fabs(erro) * KP / 10.0);
-    vel = max(vel, VEL_MIN.valor());
+    double saida = erro * KP / 10.0 - _velDps * KD / 1000.0;
+    int vel = (int)lround(fabs(saida));
+    // O piso só vale indo pro alvo: é pra vencer o atrito. Freando (sinal
+    // contrário ao do erro), um piso viraria um tranco pra trás.
+    if(saida * erro > 0) {
+        vel = max(vel, VEL_MIN.valor());
+    }
     vel = min(vel, VEL_MAX.valor());
-    // Erro positivo = falta girar no anti-horário = pra esquerda.
-    _drive.spin(erro > 0 ? Direction::Left : Direction::Right, vel);
+    // Saída positiva = empurra no anti-horário = pra esquerda.
+    _drive.spin(saida > 0 ? Direction::Left : Direction::Right, vel);
 }
 
 void FuegoAuto::buscaAndarDistancia() {
@@ -162,6 +167,29 @@ void FuegoAuto::buscaAndarDistancia() {
     _drive.setSpeed(esq, dir);
 }
 
+void FuegoAuto::manterRumo() {
+    if(!avancarLeitura()) {
+        return;
+    }
+
+    // O alvo é o ângulo 0, a direção da largada.
+    double desvio = fabs(_anguloGraus);
+    _erroMax = max(_erroMax, desvio);
+
+    if(desvio <= RUMO_TOLERANCIA) {
+        // setSpeed(0, 0) e não brake(): o brake() não atualiza a última
+        // velocidade do Drive, e o próximo comando igual seria ignorado.
+        _drive.setSpeed(0, 0);
+        return;
+    }
+
+    int vel = (int)lround(desvio * RUMO_KP / 10.0);
+    vel = max(vel, RUMO_VEL_MIN.valor());
+    vel = min(vel, RUMO_VEL_MAX.valor());
+    // Ângulo positivo = desviou pro anti-horário = volta pra direita.
+    _drive.spin(_anguloGraus > 0 ? Direction::Right : Direction::Left, vel);
+}
+
 size_t FuegoAuto::numTestes() const {
     return sizeof(TESTES) / sizeof(TESTES[0]);
 }
@@ -178,6 +206,13 @@ void FuegoAuto::iniciarTeste(size_t i) {
     if(_imuOk) {
         calibrarZero();
     }
+    // Se o teste for parado antes da primeira leitura, o resultado não pode
+    // mostrar os números do anterior.
+    _anguloGraus = 0;
+    _erroMax = 0;
+    _inicioMs = millis();
+    // Parado dentro da tolerância, o Teste Rumo ainda não mandou nada ao motor.
+    _drive.brake();
 }
 
 bool FuegoAuto::rodarTeste() {
@@ -217,9 +252,20 @@ static void campo(String &campos, const char *nome, const String &valor) {
 
 void FuegoAuto::finalizarTeste(String &campos) {
     const bool giro = TESTES[_teste].id == BUSCA_GIRO_ANGULO;
+    const bool rumo = TESTES[_teste].id == BUSCA_MANTER_RUMO;
 
     if(!_imuOk) {
         campo(campos, "erro", "sem giroscopio");
+    }
+    else if(rumo) {
+        // Parar pelo botão é o fim normal deste teste.
+        campo(campos, "erro max", String(_erroMax, 1));
+        campo(campos, "erro final", String(_anguloFreada, 1));
+        campo(campos, "ms", String(_duracaoMs));
+        campo(campos, "Kp", String(RUMO_KP.valor()));
+        campo(campos, "vmax", String(RUMO_VEL_MAX.valor()));
+        campo(campos, "vmin", String(RUMO_VEL_MIN.valor()));
+        campo(campos, "tol", String(RUMO_TOLERANCIA.valor()));
     }
     else if(_interrompido) {
         campo(campos, "fim", "interrompido");
@@ -232,6 +278,7 @@ void FuegoAuto::finalizarTeste(String &campos) {
         campo(campos, "fim", _chegou ? "chegou" : "tempo max");
         campo(campos, "ms", String(_duracaoMs));
         campo(campos, "Kp", String(KP.valor()));
+        campo(campos, "Kd", String(KD.valor()));
         campo(campos, "vmax", String(VEL_MAX.valor()));
         campo(campos, "vmin", String(VEL_MIN.valor()));
         campo(campos, "tol", String(TOLERANCIA.valor()));

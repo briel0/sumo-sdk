@@ -49,7 +49,9 @@ Gira no próprio eixo até o ângulo alvo e freia. A cada leitura do giroscópio
 
 ```
 erro       = ângulo alvo − ângulo já girado
-velocidade = |erro| × Kp ÷ 10, presa entre a mínima e a máxima
+saída      = erro × Kp ÷ 10 − velocidade de giro × Kd ÷ 1000
+velocidade = |saída|, presa entre a mínima e a máxima
+saída contrária ao erro → inverte os motores para frear (sem a mínima)
 |erro| ≤ tolerância    → freia e termina
 passou do tempo máximo → freia e termina
 ```
@@ -61,21 +63,22 @@ Se passar do alvo, o erro troca de sinal e ele volta sozinho (devagar, na veloci
 | Parâmetro | Padrão | Faixa | O que faz |
 |---|---|---|---|
 | Ângulo alvo (graus) | 90 | −1080 a 1080 | Quanto girar. Positivo = anti-horário visto de cima, negativo = horário. Não é calibração: é o que você quer medir. |
-| Kp (décimos de % por grau) | 20 | 1 a 200 | Onde ele começa a desacelerar. 20 = 2% de motor por grau que falta. |
-| Velocidade máxima (%) | 70 | 0 a 100 | Teto do motor, usado longe do alvo. |
-| Velocidade mínima (%) | 25 | 0 a 100 | Piso do motor, usado perto do alvo. Abaixo dele o robô não vence o atrito. |
+| Kp (décimos de % por grau) | 12 | 1 a 200 | Onde ele começa a desacelerar. 12 = 1,2% de motor por grau que falta. |
+| Kd (milésimos de % por grau/s) | 175 | 0 a 500 | Freia antes quanto mais rápido estiver girando. 60 = 6% a menos a cada 100 °/s. 0 desliga. |
+| Velocidade máxima (%) | 100 | 0 a 100 | Teto do motor, usado longe do alvo. |
+| Velocidade mínima (%) | 30 | 0 a 100 | Piso do motor, usado perto do alvo. Abaixo dele o robô não vence o atrito. |
 | Tolerância (graus) | 2 | 0 a 45 | Folga para considerar que chegou. Ao entrar nela, freia. |
 | Tempo máximo (ms) | 3000 | 500 a 10000 | Segurança: freia mesmo sem chegar. |
 
 Se a mínima ficar maior que a máxima, vale a máxima.
 
-**Como Kp e as velocidades se combinam (com os padrões):**
+**Como Kp, Kd e as velocidades se combinam (com os padrões):**
 
-- a mais de **35°** do alvo: velocidade máxima (35 × 20 ÷ 10 = 70);
-- entre **35° e 12,5°**: desacelera aos poucos;
-- a menos de **12,5°**: velocidade mínima até entrar na tolerância.
+- a saída vale `1,2 × erro − 0,175 × velocidade de giro` (em % de motor);
+- girando rápido, ela fica negativa antes do alvo e o robô freia: a 400 °/s, a uns 58°;
+- indo para o alvo, o comando nunca fica abaixo de 30% nem acima de 100%.
 
-Para saber onde fica cada zona com outros números: desacelera a partir de `vel. máxima × 10 ÷ Kp` graus e chega no piso em `vel. mínima × 10 ÷ Kp` graus.
+Com Kd 0, para saber onde fica cada zona: desacelera a partir de `vel. máxima × 10 ÷ Kp` graus e chega no piso em `vel. mínima × 10 ÷ Kp` graus.
 
 ### Ordem de calibração
 
@@ -86,11 +89,14 @@ Para saber onde fica cada zona com outros números: desacelera a partir de `vel.
    - Passa do alvo, ou vai e volta: baixe.
    - Demora demais no fim: suba.
 3. **Velocidade máxima**, subindo aos poucos. Se começar a passar do ponto, volte ao Kp.
-4. **Tolerância**, por último, só se sobrar oscilação no fim.
+4. **Kd**, se para girar rápido ele passa do alvo. O padrão 175 foi calibrado com alvos de 180° e 360°; mude de 20 em 20.
+   - Ainda passa do alvo: suba.
+   - Para antes e termina devagar, ou treme no fim: baixe.
+5. **Tolerância**, por último, só se sobrar oscilação no fim.
    - Apertada demais (0 ou 1): oscila em volta do alvo e termina pelo tempo máximo.
    - Folgada demais: para cedo, com erro visível.
-5. **Tempo máximo:** só precisa ser maior que o giro mais longo que você testa.
-6. Confira o resultado com **180°, 360° e −90°**. O erro costuma crescer com o ângulo e pode ser diferente em cada sentido.
+6. **Tempo máximo:** só precisa ser maior que o giro mais longo que você testa.
+7. Confira o resultado com **180°, 360° e −90°**. O erro costuma crescer com o ângulo e pode ser diferente em cada sentido.
 
 ### Sintomas
 
@@ -104,6 +110,36 @@ Para saber onde fica cada zona com outros números: desacelera a partir de `vel.
 | Não se mexe | Giroscópio não subiu no boot (veja o serial). Sem a medida, o robô não anda. |
 
 O ângulo do serial é o do instante da freada. Depois disso o robô ainda escorrega um pouco; o ângulo final de verdade é o da marca no chão.
+
+---
+
+## Manter Rumo (Teste Rumo)
+
+O robô segura a direção em que estava na largada: gire o dohyo e ele gira ao contrário. Só existe como botão no site, não como busca do AUTO.
+
+1. Robô no **centro** do dohyo, parado.
+2. Toque em **Teste Rumo** e espere os 2 s de calibração.
+3. Gire o dohyo em torno do robô, sem arrastar. Ele segura para onde aponta, não onde está: fora do centro, é carregado junto.
+4. Toque no botão de novo para parar.
+
+O teste **não tem tempo máximo**. Se o celular desconectar ou o sinal do Z estiver trocado, ele pode ficar girando até ser desligado.
+
+| Parâmetro (grupo "Rumo") | Padrão | Faixa |
+|---|---|---|
+| Kp (décimos de % por grau) | 20 | 1 a 200 |
+| Velocidade máxima (%) | 70 | 0 a 100 |
+| Velocidade mínima (%) | 25 | 0 a 100 |
+| Tolerância (graus) | 2 | 0 a 45 |
+
+Na tabela, **erro max** é o maior desvio durante o teste (quanto ele ficou atrás do dohyo) e **erro final** é o desvio na hora da parada. Para comparar dois ajustes, gire o dohyo de um jeito parecido nos dois.
+
+| O que acontece | O que tentar |
+|---|---|
+| Dispara girando sem parar | Sinal do Z trocado (`IMU_INVERTIDO`) |
+| Fica tremendo em volta do rumo | Baixe a velocidade mínima ou aumente a tolerância |
+| Fica muito atrás do dohyo | Suba o Kp |
+| Passa do rumo e volta | Baixe o Kp ou a velocidade mínima |
+| Não corrige desvios pequenos, motor zumbindo | Suba a velocidade mínima |
 
 ---
 

@@ -8,6 +8,7 @@
 enum Busca : int {
     BUSCA_GIRO_ANGULO = 1,
     BUSCA_ANDAR_DISTANCIA = 2,
+    BUSCA_MANTER_RUMO = 3, // só teste do site, não é busca do AUTO
 };
 
 class FuegoAuto : public CombatStrategy {
@@ -40,12 +41,15 @@ class FuegoAuto : public CombatStrategy {
     // TOLERANCIA, ou passou do TEMPO_MAX, freia e fica parado até reiniciar.
     // Ângulo positivo = anti-horário visto de cima.
     static inline Parametro ANGULO_ALVO{"Giro", "Angulo alvo (graus)", "giro_alvo", 90, -1080, 1080};
-    // Em décimos de % de motor por grau que falta: 20 = 2%/grau, então a 50
-    // graus do alvo já vai no teto.
-    static inline Parametro KP{"Giro", "Kp (decimos de % por grau)", "giro_kp", 20, 1, 200};
-    static inline Parametro VEL_MAX{"Giro", "Velocidade maxima (%)", "giro_vmax", 70, 0, 100};
+    // O KD desconta do comando a velocidade de giro: quanto mais rápido, mais
+    // cedo freia, invertendo os motores se a conta mudar de sinal. 0 desliga.
+    // Em décimos de % de motor por grau que falta: 12 = 1,2%/grau.
+    static inline Parametro KP{"Giro", "Kp (decimos de % por grau)", "giro_kp", 12, 1, 200};
+    // Em milésimos de % por grau/s: 60 = 6% a menos a cada 100 graus/s.
+    static inline Parametro KD{"Giro", "Kd (milesimos de % por grau/s)", "giro_kd", 175, 0, 500};
+    static inline Parametro VEL_MAX{"Giro", "Velocidade maxima (%)", "giro_vmax", 100, 0, 100};
     // Piso: abaixo disso o robô não sai do lugar. Depende do motor e do dohyo.
-    static inline Parametro VEL_MIN{"Giro", "Velocidade minima (%)", "giro_vmin", 25, 0, 100};
+    static inline Parametro VEL_MIN{"Giro", "Velocidade minima (%)", "giro_vmin", 30, 0, 100};
     static inline Parametro TOLERANCIA{"Giro", "Tolerancia (graus)", "giro_tol", 2, 0, 45};
     // Segurança: roda patinando ou robô travado não deixa o giro rodar pra sempre.
     static inline Parametro TEMPO_MAX_MS{"Giro", "Tempo maximo (ms)", "giro_tmax", 3000, 500, 10000};
@@ -68,6 +72,16 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro ATRASO_ARRANCADA_MS{"Andar", "Atraso de arrancada (ms)", "and_atraso", 0, 0, 500};
     // 0 desliga a correção: anda só por tempo, pra comparar com e sem giroscópio.
     static inline Parametro KP_RUMO{"Andar", "Kp do rumo (decimos de % por grau)", "and_kp", 30, 0, 200};
+
+    // MANTER RUMO: segura a direção em que o robô estava na largada (gire o
+    // dohyo e ele compensa). Mesmo controle proporcional do giro, com alvo 0 e
+    // sem fim: dentro da TOLERANCIA freia, fora dela volta a corrigir. Só para
+    // quando tocarem no botão de novo. Parâmetros separados dos do giro porque
+    // aqui o robô trabalha quase sempre perto do alvo.
+    static inline Parametro RUMO_KP{"Rumo", "Kp (decimos de % por grau)", "rumo_kp", 20, 1, 200};
+    static inline Parametro RUMO_VEL_MAX{"Rumo", "Velocidade maxima (%)", "rumo_vmax", 70, 0, 100};
+    static inline Parametro RUMO_VEL_MIN{"Rumo", "Velocidade minima (%)", "rumo_vmin", 25, 0, 100};
+    static inline Parametro RUMO_TOLERANCIA{"Rumo", "Tolerancia (graus)", "rumo_tol", 2, 0, 45};
 
     // Giroscópio a cada 500 µs (2000 Hz, o máximo dele).
     static constexpr uint32_t PERIODO_GIRO_US = 500;
@@ -100,6 +114,7 @@ class FuegoAuto : public CombatStrategy {
     double _velFreada = 0;
     unsigned long _duracaoMs = 0;
     bool _chegou = false; // o giro entrou na tolerância
+    double _erroMax = 0;  // maior desvio do rumo no teste, em graus
 
     size_t _teste = 0;
     bool _assentando = false;
@@ -120,6 +135,7 @@ class FuegoAuto : public CombatStrategy {
 
     void buscaGiroAngulo();
     void buscaAndarDistancia();
+    void manterRumo();
 
   public:
     // Buscas que aparecem no site, na ordem do site. A primeira é a padrão.
@@ -132,6 +148,7 @@ class FuegoAuto : public CombatStrategy {
     static constexpr OpcaoBuscaFn<BuscaFn> TESTES[] = {
         {BUSCA_GIRO_ANGULO, "Teste Giro", &FuegoAuto::buscaGiroAngulo},
         {BUSCA_ANDAR_DISTANCIA, "Teste Distância", &FuegoAuto::buscaAndarDistancia},
+        {BUSCA_MANTER_RUMO, "Teste Rumo", &FuegoAuto::manterRumo},
     };
 };
 // O main_auto.cpp cria a estratégia por este nome.
