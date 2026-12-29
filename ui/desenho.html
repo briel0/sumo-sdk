@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Desenho de rota</title>
-<meta name="claude:search" content="Editor de rota para robô de minissumô: posicione o robô num dohyo desenhado em escala, toque para marcar os pontos por onde ele passa e simule o caminho. Protótipo só de tela, em verde e preto, sem ligação com robô.">
+<meta name="claude:search" content="Editor de rota para robô de minissumô: posicione o robô num dohyo desenhado em escala, toque para marcar os pontos por onde ele passa e simule o caminho. Em verde e preto, com as rotas guardadas no aparelho.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-<!-- Protótipo da tela de desenho da movimentação inicial: não fala com o robô.
+<!-- Tela de desenho da movimentação inicial. Não fala com o robô: guarda a
+     rota no localStorage, e o index.html manda pelo BLE.
      Unidades em cm, origem no centro do dohyo, +y na direção do adversário.
      Rumo em graus, 0 = de frente pro adversário, positivo = anti-horário (o
      mesmo sinal do giroscópio do Fuego). -->
@@ -55,7 +56,7 @@
 </head>
 <body>
 <h1>Desenho de rota</h1>
-<div class="sub">Protótipo da tela: não envia nada para o robô.</div>
+<div class="sub">Guarde a rota para testar no robô, pela aba Bancada do site.</div>
 
 <canvas id="c" aria-label="Dohyo visto de cima. Toque para marcar os pontos da rota."></canvas>
 <div id="hint"></div>
@@ -158,6 +159,18 @@ function passos() {
         out.push({ i: -1, de: pos, para: pos, h0: h, giro, cm: 0, rev: false, fora, curto: false });
     }
     return out;
+}
+
+// O que vai pro robô: [giro em graus, cm] por trecho, cm negativo = ré. Os
+// rumos são arredondados a partir da largada, pro erro não se somar.
+function trechos() {
+    let anterior = 0;
+    return passos().map(p => {
+        const rumo = Math.round(p.h0 + p.giro - rota.start.h);
+        const giro = norm(rumo - anterior);
+        anterior = rumo;
+        return [giro, p.rev ? -Math.round(p.cm) : Math.round(p.cm)];
+    });
 }
 
 const textoGiro = g => Math.round(Math.abs(g)) < 1 ? 'segue' : `vira ${Math.round(Math.abs(g))}° ${g > 0 ? 'esq' : 'dir'}`;
@@ -518,7 +531,7 @@ function listar() {
 $('save').onclick = () => {
     const nome = $('name').value.trim() || `Rota ${Object.keys(lerRotas()).length + 1}`;
     const r = lerRotas();
-    r[nome] = rota;
+    r[nome] = { ...rota, trechos: trechos() };
     if (gravarRotas(r)) { $('name').value = nome; listar(); }
     else $('hint').textContent = 'Este navegador não deixou guardar a rota.';
 };

@@ -281,6 +281,7 @@
         }
 
         #robot-tests[hidden] { display: none; }
+        #route-box:not([hidden]) { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
         .test-result { margin-top: var(--space-3); }
         .test-result-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
         .test-result-head button { width: auto; padding: var(--space-2) var(--space-3); font-size: var(--fs-xs); }
@@ -910,6 +911,12 @@
             <details class="collapsible" id="robot-tests" open hidden>
                 <summary>Testes do Robô</summary>
                 <div class="grid" id="robot-test-buttons"></div>
+                <!-- Só em robô com "has_route". A rota vem do localStorage,
+                     onde o desenho.html guarda; o botão Teste Rota envia. -->
+                <div id="route-box" hidden>
+                    <select id="route-select" class="step-input" aria-label="Rota do Teste Rota"></select>
+                    <button class="btn-step-action" onclick="Rotas.abrir()">Desenhar rota</button>
+                </div>
                 <div id="robot-test-results"></div>
             </details>
 
@@ -1034,6 +1041,7 @@
             RESET_PARAM: 0x0C,
             ROBOT_TEST: 0x0D,
             GET_TEST_RESULT: 0x0E,
+            SET_ROUTE: 0x0F,
         };
 
         const Transport = (() => {
@@ -1129,6 +1137,19 @@
             return {
                 getProfile,
                 getParams,
+
+                // trechos: [giro em graus, cm], i16 little-endian; cm < 0 = ré.
+                setRoute: (trechos) => {
+                    const bytes = new Uint8Array(2 + trechos.length * 4);
+                    const view = new DataView(bytes.buffer);
+                    bytes[0] = BLE_CMD.SET_ROUTE;
+                    bytes[1] = trechos.length;
+                    trechos.forEach(([giro, cm], i) => {
+                        view.setInt16(2 + i * 4, giro, true);
+                        view.setInt16(4 + i * 4, cm, true);
+                    });
+                    return command(bytes).then(asAck);
+                },
 
                 setParam: (key, value) => {
                     const k = keyBytes(key);
@@ -1293,6 +1314,7 @@
                 }
 
                 Testes.render(profile.tests || []);
+                Rotas.mostrar(!!profile.has_route);
 
                 log('PERFIL ' + profile.robot_name.toUpperCase() + ' CARREGADO');
             }
@@ -1764,8 +1786,23 @@
                 if (State.testSensorActive) Actions.toggleTest('sensor');
                 if (State.testMotorActive) Actions.toggleTest('motor');
 
+                // O Teste Rota leva antes a rota escolhida.
+                let antes = Promise.resolve(true);
+                if (names[index] === 'Teste Rota') {
+                    const trechos = Rotas.escolhida();
+                    if (!trechos) {
+                        UI.log('DESENHE E GUARDE UMA ROTA ANTES', true);
+                        return;
+                    }
+                    antes = Transport.setRoute(trechos);
+                }
+
                 busy = true;
-                Transport.getTestResult()
+                antes
+                    .then(ok => {
+                        if (!ok) throw new Error('rota recusada');
+                        return Transport.getTestResult();
+                    })
                     .then(data => {
                         checkBoot(data);
                         return Transport.robotTest(true, index).then(ok => {
@@ -1806,6 +1843,56 @@
             }
 
             return { render, desconectou: stopPolling };
+        })();
+
+        // =================================================
+        // ROTAS DESENHADAS (desenho.html)
+        // =================================================
+        const Rotas = (() => {
+            const box = document.getElementById('route-box');
+            const select = document.getElementById('route-select');
+
+            // Só as que têm trechos: rota guardada por versão antiga precisa
+            // ser aberta e guardada de novo.
+            function ler() {
+                try {
+                    const todas = JSON.parse(localStorage.getItem('sumo-rotas')) || {};
+                    return Object.fromEntries(Object.entries(todas).filter(([, r]) => r.trechos && r.trechos.length));
+                } catch (e) { return {}; }
+            }
+
+            function listar() {
+                const antes = select.value;
+                const nomes = Object.keys(ler()).sort();
+                select.replaceChildren(...(nomes.length
+                    ? nomes.map(n => new Option(n, n))
+                    : [new Option('Nenhuma rota guardada', '')]));
+                if (nomes.includes(antes)) select.value = antes;
+            }
+
+            function mostrar(tem) {
+                box.hidden = !tem;
+                if (tem) listar();
+            }
+
+            // Num iframe por cima, e não em outra página: sair daqui derruba a
+            // conexão Bluetooth.
+            function abrir() {
+                const tela = document.createElement('div');
+                tela.style.cssText = 'position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:var(--brand-void);padding-top:env(safe-area-inset-top);';
+                const fechar = document.createElement('button');
+                fechar.className = 'btn-step-action';
+                fechar.textContent = 'Fechar desenho';
+                fechar.onclick = () => { tela.remove(); listar(); };
+                const quadro = document.createElement('iframe');
+                quadro.src = 'desenho.html';
+                quadro.title = 'Desenho de rota';
+                quadro.style.cssText = 'flex:1;border:0;width:100%;';
+                tela.append(fechar, quadro);
+                document.body.appendChild(tela);
+            }
+
+            return { mostrar, abrir, escolhida: () => ler()[select.value]?.trechos };
         })();
 
         // =================================================
