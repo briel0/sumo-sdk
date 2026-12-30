@@ -143,6 +143,7 @@ bool FuegoAuto::avancarLeitura() {
         _fimRota = "";
         _rumoAlvo = 0;
         _batidas = 0;
+        _fimGiroMs = 0;
         _quedas = 0;
         _rampas = 0;
         _maiorSubida = 0;
@@ -352,15 +353,22 @@ void FuegoAuto::buscaLinha() {
     const bool dir = !_ignorarLinha && _linhaDir.hasWhiteLine();
 
     // A queda e a linha vencem tudo, a queda primeiro; depois vem a rampa. Durante a ré só completa quais
-    // sensores viram (o segundo costuma chegar logo depois do primeiro); no giro é tudo ignorado.
+    // sensores viram, sem mudar quem foi o primeiro; no giro é tudo ignorado.
     if(_passo == Passo::Recuo) {
+        if(!_viuEsq && !_viuDir && esq != dir) {
+            _primeiro = esq ? -1 : 1;
+        }
         _viuEsq |= esq;
         _viuDir |= dir;
+        // Ainda no branco: a distância da ré só começa a contar quando sair.
+        if((esq || dir) && agora - _recuoMs < RECUO_MAX_MS) {
+            _passoMs = agora;
+        }
     }
     else if(_passo != Passo::Giro) {
         const Variacao v = variacao(agora);
         const bool empurrando = _passo == Passo::Rampa;
-        // Acelerando na rampa, a frente voltar ao chão não é queda: só conta se
+        // Reagindo à rampa, a frente voltar ao chão não é queda: só conta se
         // passar de onde estava antes de subir.
         const double caiu = empurrando ? _inclinacao - _baseRampa : v.queda;
         const bool queda = !_ignorarQueda && QUEDA_GRAUS > 0 && caiu > QUEDA_GRAUS;
@@ -368,8 +376,10 @@ void FuegoAuto::buscaLinha() {
         if(queda || esq || dir) {
             _viuEsq = esq;
             _viuDir = dir;
+            _primeiro = esq == dir ? 0 : (esq ? -1 : 1);
+            _repetiu = _fimGiroMs != 0 && agora - _fimGiroMs < REPETIU_MS;
             _passo = Passo::Recuo;
-            _passoMs = agora;
+            _passoMs = _recuoMs = agora;
             _rumoAlvo = _anguloGraus;
             if(queda) {
                 _quedas++;
@@ -393,15 +403,20 @@ void FuegoAuto::buscaLinha() {
                 return;
             }
             {
-                // Um sensor: pro lado oposto ao da linha. Os dois, ou só a
-                // queda (que não tem lado): alterna. Ângulo positivo =
-                // esquerda.
-                bool paraDireita = _viuEsq;
-                if(_viuEsq == _viuDir) {
-                    paraDireita = _proximoDireito;
-                    _proximoDireito = !_proximoDireito;
+                // Ângulo positivo = esquerda.
+                bool paraDireita = _primeiro < 0;
+                if(_primeiro == 0) {
+                    if(_repetiu) {
+                        paraDireita = _ultimoDireito;
+                    }
+                    else {
+                        paraDireita = _proximoDireito;
+                        _proximoDireito = !_proximoDireito;
+                    }
                 }
-                const int graus = LINHA_GIRO_GRAUS;
+                _ultimoDireito = paraDireita;
+                // Os dois, ou só a queda: chegou de frente.
+                const int graus = _viuEsq == _viuDir ? LINHA_GIRO_DOIS.valor() : LINHA_GIRO_GRAUS.valor();
                 _rumoAlvo = _anguloGraus + (paraDireita ? -graus : graus);
             }
             _passo = Passo::Giro;
@@ -415,15 +430,16 @@ void FuegoAuto::buscaLinha() {
                 return;
             }
             _passo = Passo::Cruzeiro;
+            _fimGiroMs = agora;
             // O que inclinou durante a manobra não conta.
             zerarJanela();
             return;
 
         case Passo::Rampa: {
             const unsigned long passou = agora - _passoMs;
-            const bool levantado = _baseRampa - _inclinacao > RAMPA_GRAUS;
-            if(passou < (unsigned long)RAMPA_MS.valor() || (levantado && passou < RAMPA_MAX_MS)) {
-                andarNoRumo(RAMPA_VEL);
+            const unsigned long re = RAMPA_MS.valor();
+            if(passou < re + AVANCO_MS.valor()) {
+                andarNoRumo(passou < re ? RAMPA_VEL.valor() : AVANCO_VEL.valor());
                 return;
             }
             _passo = Passo::Cruzeiro;
@@ -665,8 +681,10 @@ void FuegoAuto::finalizarTeste(String &campos) {
         campo(campos, "maior subida", String(_maiorSubida, 1));
         campo(campos, "limiar", String(RAMPA_GRAUS.valor()));
         campo(campos, "ms", String(_duracaoMs));
-        campo(campos, "vel", String(RAMPA_VEL.valor()));
-        campo(campos, "ms min", String(RAMPA_MS.valor()));
+        campo(campos, "re pwm", String(RAMPA_VEL.valor()));
+        campo(campos, "re ms", String(RAMPA_MS.valor()));
+        campo(campos, "av pwm", String(AVANCO_VEL.valor()));
+        campo(campos, "av ms", String(AVANCO_MS.valor()));
     }
     else if(linha) {
         // Parar pelo botão é o fim normal deste teste.

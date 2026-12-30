@@ -1,15 +1,15 @@
 PIO = pio
 UPLOAD = -t upload
-ROBOTS = caipora smoker arruela marola
+ROBOTS = caipora smoker arruela marola fuego
 
-.PHONY: $(ROBOTS) $(ROBOTS:%=%-rc) sensores $(ROBOTS:%=sensores-%) fuego sensores-fuego todos monitor copia limpa
+.PHONY: $(ROBOTS) $(ROBOTS:%=%-rc) sensores $(ROBOTS:%=sensores-%) todos monitor copia limpa
 
-# Firmware AUTO: make caipora | smoker | arruela | marola
+# Firmware AUTO: make caipora | smoker | arruela | marola | fuego
 $(ROBOTS):
 	@echo "Robô Selecionado: $@"
 	$(PIO) run -e $@ $(UPLOAD)
 
-# Firmware RC: make caipora-rc | smoker-rc | arruela-rc | marola-rc
+# Firmware RC: make caipora-rc | smoker-rc | arruela-rc | marola-rc | fuego-rc
 $(ROBOTS:%=%-rc):
 	@echo "Firmware RC: $(@:-rc=)"
 	$(PIO) run -e $(@:-rc=_rc) $(UPLOAD)
@@ -25,15 +25,6 @@ $(ROBOTS:%=sensores-%):
 # esgota a RAM das máquinas da equipe.
 todos:
 	$(PIO) run -j 2
-
-# Fuego: fora de ROBOTS porque não tem RC (ROBOTS criaria um fuego-rc).
-fuego:
-	@echo "Robô Selecionado: fuego"
-	$(PIO) run -e fuego $(UPLOAD)
-
-sensores-fuego:
-	@echo "Teste de Sensores: fuego (bancada)"
-	$(PIO) run -e fuego_sensores $(UPLOAD) && $(PIO) device monitor -b 115200
 
 monitor:
 	@echo "Monitor Serial (Ctrl+C para sair)"

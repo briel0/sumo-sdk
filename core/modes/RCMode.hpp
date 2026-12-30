@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MotionPlayer.hpp"
+#include "Piloto.hpp"
 #include "Receiver.hpp"
 
 class Drive;
@@ -22,6 +23,11 @@ class RCMode {
     */
     void init();
 
+    // Troca a pilotagem padrão pela do robô (ver Piloto.hpp).
+    void usarPiloto(Piloto &piloto) {
+        _piloto = &piloto;
+    }
+
     /**
     @brief Executes the manual control logic. O LED só pisca quando o combo
     de polaridade dispara (ver handleMotorPolarity()).
@@ -41,6 +47,10 @@ class RCMode {
     StatusLed &_statusLed;
 
     Receiver _receiver;
+    Piloto *_piloto = nullptr;
+    // Triângulo liga e desliga o piloto, pra comparar no chão com a pilotagem
+    // padrão.
+    bool _pilotoLigado = true;
     MotionPlayer _macroPlayer;
 
     /**

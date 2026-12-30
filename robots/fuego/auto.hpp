@@ -1,5 +1,6 @@
 #pragma once
 #include "CombatStrategy.hpp"
+#include "Config.hpp"
 #include "ImuSensor.hpp"
 #include "Parametros.hpp"
 #include "QRE1113.hpp"
@@ -65,13 +66,12 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro ANGULO_ALVO{"Giro", "Angulo alvo (graus)", "giro_alvo", 90, -1080, 1080};
     // O KD desconta do comando a velocidade de giro: quanto mais rápido, mais
     // cedo freia, invertendo os motores se a conta mudar de sinal. 0 desliga.
+    // Os ganhos e as velocidades moram no robot.hpp: o RC usa os mesmos.
     // Em décimos de % de motor por grau que falta: 12 = 1,2%/grau.
-    static inline Parametro KP{"Giro", "Kp (decimos de % por grau)", "giro_kp", 12, 1, 200};
-    // Em milésimos de % por grau/s: 60 = 6% a menos a cada 100 graus/s.
-    static inline Parametro KD{"Giro", "Kd (milesimos de % por grau/s)", "giro_kd", 175, 0, 500};
-    static inline Parametro VEL_MAX{"Giro", "Velocidade maxima (%)", "giro_vmax", 100, 0, 100};
-    // Piso: abaixo disso o robô não sai do lugar. Depende do motor e do dohyo.
-    static inline Parametro VEL_MIN{"Giro", "Velocidade minima (%)", "giro_vmin", 30, 0, 100};
+    static inline Parametro &KP = Config::GIRO_KP;
+    static inline Parametro &KD = Config::GIRO_KD;
+    static inline Parametro &VEL_MAX = Config::GIRO_VEL_MAX;
+    static inline Parametro &VEL_MIN = Config::GIRO_VEL_MIN;
     static inline Parametro TOLERANCIA{"Giro", "Tolerancia (graus)", "giro_tol", 2, 0, 45};
     // Segurança: roda patinando ou robô travado não deixa o giro rodar pra sempre.
     static inline Parametro TEMPO_MAX_MS{"Giro", "Tempo maximo (ms)", "giro_tmax", 3000, 500, 10000};
@@ -93,7 +93,7 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro VEL_MEDIDA_MMS{"Andar", "Velocidade medida (mm/s)", "and_mms", 500, 10, 5000};
     static inline Parametro ATRASO_ARRANCADA_MS{"Andar", "Atraso de arrancada (ms)", "and_atraso", 0, 0, 500};
     // 0 desliga a correção: anda só por tempo, pra comparar com e sem giroscópio.
-    static inline Parametro KP_RUMO{"Andar", "Kp do rumo (decimos de % por grau)", "and_kp", 30, 0, 200};
+    static inline Parametro &KP_RUMO = Config::ANDAR_KP_RUMO;
 
     // MANTER RUMO: segura a direção em que o robô estava na largada (gire o
     // dohyo e ele compensa). Mesmo controle proporcional do giro, com alvo 0 e
@@ -106,13 +106,20 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro RUMO_TOLERANCIA{"Rumo", "Tolerancia (graus)", "rumo_tol", 2, 0, 45};
 
     // BUSCA LINHA (da Busca Linha do g06rossi/fuego, em cm e graus): anda reto
-    // até um QRE ver a borda, dá ré e gira. Um sensor: gira pro lado oposto ao
-    // da linha. Os dois: começa no lado escolhido no site e inverte a cada vez.
+    // até um QRE ver a borda, dá ré e gira pro lado oposto ao sensor que viu
+    // PRIMEIRO. A ré conta a partir de quando os dois saem do branco (no máximo
+    // RECUO_MAX_MS esperando). Se o outro também viu (chegou de frente), gira
+    // LINHA_GIRO_DOIS. Só quando os dois veem no mesmo instante, ou na queda, o
+    // lado alterna, começando pelo escolhido no site; e se isso acontece logo
+    // depois de um giro, repete o lado em vez de desfazer o giro.
     // A ré usa a calibração do grupo "Andar" (velocidade, mm/s e atraso); o
     // giro usa a do grupo "Giro". Não termina sozinha.
     static inline Parametro LINHA_VEL_CRUZEIRO{"Busca Linha", "Velocidade do cruzeiro (%)", "bl_vel", 47, 0, 100};
     static inline Parametro LINHA_RECUO_CM{"Busca Linha", "Re na linha (cm)", "bl_re", 7, 1, 50};
     static inline Parametro LINHA_GIRO_GRAUS{"Busca Linha", "Giro na linha (graus)", "bl_giro", 120, 0, 360};
+    static inline Parametro LINHA_GIRO_DOIS{"Busca Linha", "Giro vendo os dois (graus)", "bl_giro2", 150, 0, 360};
+    static constexpr unsigned long RECUO_MAX_MS = 600;
+    static constexpr unsigned long REPETIU_MS = 500;
 
     // QUEDA na Busca Linha: se a frente abaixou mais que QUEDA_GRAUS em
     // relação a qualquer ponto dos últimos 200 ms, faz a mesma ré e giro da
@@ -125,13 +132,15 @@ class FuegoAuto : public CombatStrategy {
 
     // RAMPA na Busca Linha e na rota de abertura: se a frente SUBIU mais que
     // RAMPA_GRAUS na mesma janela da queda (o adversário entrou por baixo),
-    // acelera pra frente. Usa o eixo e o sinal da queda. Acelera por pelo
-    // menos RAMPA_MS e segue enquanto a frente estiver levantada, até
-    // RAMPA_MAX_MS. Linha branca vence e dá ré.
+    // roda a macro de dois passos: RAMPA_VEL por RAMPA_MS (a ré) e depois
+    // AVANCO_VEL por AVANCO_MS (a nova investida), segurando o rumo. PWM
+    // negativo = ré. Usa o eixo e o sinal da queda. Linha branca vence e
+    // interrompe a macro: ré e giro.
     static inline Parametro RAMPA_GRAUS{"Rampa", "Frente subiu (graus, 0 desliga)", "r_graus", 4, 0, 45};
-    static inline Parametro RAMPA_VEL{"Rampa", "Velocidade ao ser rampado (%)", "r_vel", 100, 0, 100};
-    static inline Parametro RAMPA_MS{"Rampa", "Tempo minimo acelerando (ms)", "r_ms", 800, 100, 3000};
-    static constexpr unsigned long RAMPA_MAX_MS = 3000;
+    static inline Parametro RAMPA_VEL{"Rampa", "Re: PWM (%, negativo = re)", "r_vel", -100, -100, 100};
+    static inline Parametro RAMPA_MS{"Rampa", "Re: tempo (ms)", "r_ms", 300, 50, 3000};
+    static inline Parametro AVANCO_VEL{"Rampa", "Avanco: PWM (%, negativo = re)", "r_av_vel", 100, -100, 100};
+    static inline Parametro AVANCO_MS{"Rampa", "Avanco: tempo (ms, 0 desliga)", "r_av_ms", 400, 0, 3000};
 
     static constexpr unsigned long QUEDA_AMOSTRA_MS = 5;
     static constexpr int QUEDA_AMOSTRAS = 40; // 40 x 5 ms = 200 ms
@@ -185,6 +194,11 @@ class FuegoAuto : public CombatStrategy {
     Passo _passo = Passo::Cruzeiro;
     bool _viuEsq = false;
     bool _viuDir = false;
+    int _primeiro = 0;           // quem viu primeiro: -1 esq, 1 dir, 0 juntos ou queda
+    bool _ultimoDireito = false; // lado do último giro
+    bool _repetiu = false;       // a detecção veio logo depois de um giro
+    unsigned long _recuoMs = 0;  // quando a ré começou
+    unsigned long _fimGiroMs = 0; // 0 = ainda não girou
     double _rumoAlvo = 0;          // ângulo que a reta segura / o giro busca
     unsigned long _passoMs = 0;    // começo do passo atual
     int _batidas = 0;

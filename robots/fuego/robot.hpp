@@ -51,4 +51,15 @@ namespace Config {
     // positivo. Sinal trocado faz o giro fugir do alvo até o tempo máximo.
     static constexpr bool IMU_INVERTIDO = false;
 
+    // Controle do giro e do rumo, usado pelo AUTO e pelo RC. O que cada um faz
+    // está no auto.hpp e em docs/fuego-calibracao.md.
+    inline Parametro GIRO_KP{"Giro", "Kp (decimos de % por grau)", "giro_kp", 12, 1, 200};
+    // Em milésimos de % por grau/s: 60 = 6% a menos a cada 100 graus/s.
+    inline Parametro GIRO_KD{"Giro", "Kd (milesimos de % por grau/s)", "giro_kd", 175, 0, 500};
+    inline Parametro GIRO_VEL_MAX{"Giro", "Velocidade maxima (%)", "giro_vmax", 100, 0, 100};
+    // Piso: abaixo disso o robô não sai do lugar. Depende do motor e do dohyo.
+    inline Parametro GIRO_VEL_MIN{"Giro", "Velocidade minima (%)", "giro_vmin", 30, 0, 100};
+    // 0 desliga a correção de rumo nas retas.
+    inline Parametro ANDAR_KP_RUMO{"Andar", "Kp do rumo (decimos de % por grau)", "and_kp", 30, 0, 200};
+
 }

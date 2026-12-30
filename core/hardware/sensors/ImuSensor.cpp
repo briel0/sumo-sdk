@@ -43,6 +43,10 @@ bool ImuSensor::initGyro() {
     return true;
 }
 
+void ImuSensor::filtrarGyro() {
+    _imu->setGyroOutputDataRate(ODR_400_BW_47);
+}
+
 void ImuSensor::readGyro() {
     _imu->getGyroscope(&_gyroDps[0], &_gyroDps[1], &_gyroDps[2]);
 }

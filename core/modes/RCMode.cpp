@@ -139,8 +139,19 @@ void RCMode::handleMotorPolarity() {
 void RCMode::run() {
     _receiver.update();
     _weapons.update();
+    if(_piloto != nullptr) {
+        _piloto->atualizar();
+    }
 
     handleMotorPolarity();
+
+    if(_piloto != nullptr && _receiver.triangle()) {
+        _pilotoLigado = !_pilotoLigado;
+        _piloto->soltar();
+        Serial.printf("[RC] Piloto %s\n", _pilotoLigado ? "LIGADO" : "DESLIGADO");
+        _statusLed.setAll(_pilotoLigado ? CRGB::Blue : CRGB::Red);
+        delay(300);
+    }
 
     int throttle = _receiver.rightTrigger() - _receiver.leftTrigger();
 
@@ -159,11 +170,17 @@ void RCMode::run() {
     handleMacros();
 
     if(_macroPlayer.isPlaying()) {
+        if(_piloto != nullptr) {
+            _piloto->soltar();
+        }
         return;
     }
 
     // X é o frentão: no talo, reto, sem passar pelo MAX_THROTTLE.
     if(_receiver.crossHeld()) {
+        if(_piloto != nullptr) {
+            _piloto->soltar();
+        }
         _drive.setSpeed(100, 100);
         return;
     }
@@ -171,6 +188,14 @@ void RCMode::run() {
     // Gatilhos andam, stick vira. Parado, o stick gira o robô no lugar.
     const int forward = _receiver.rightTrigger();
     const int reverse = _receiver.leftTrigger();
+
+    // Com os dois gatilhos, vale o da frente.
+    if(_piloto != nullptr && _pilotoLigado && _piloto->disponivel()) {
+        const int speed = (forward > 0 ? forward : -reverse) * Config::MAX_THROTTLE / 100;
+        _piloto->dirigir(_drive, speed, steer);
+        return;
+    }
+
     if(forward == 0 && reverse == 0) {
         const int pivot = steer * Config::RC_PIVOT_LIMIT_PCT / 100;
         _drive.setSpeed(pivot, -pivot);

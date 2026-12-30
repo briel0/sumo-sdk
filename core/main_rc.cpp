@@ -6,6 +6,11 @@
 #include "StatusLED.hpp"
 #include "WeaponSystem.hpp"
 #include <Arduino.h>
+// Robô com pilotagem própria tem um rc_piloto.hpp na pasta dele (Piloto.hpp).
+#if __has_include("rc_piloto.hpp")
+#include "rc_piloto.hpp"
+#define TEM_PILOTO
+#endif
 
 // Firmware RC. O AUTO é outro firmware (core/main_auto.cpp); o porquê está em
 // docs/decisoes.md.
@@ -15,6 +20,9 @@ WeaponSystem weapons;
 IRReader ir;
 StatusLed statusLed;
 RCMode rcMode(drive, weapons, statusLed);
+#ifdef TEM_PILOTO
+ActivePiloto piloto;
+#endif
 
 void setup() {
     Serial.begin(115200);
@@ -36,6 +44,12 @@ void setup() {
     }
     weapons.init();
     statusLed.confirmStep();
+
+#ifdef TEM_PILOTO
+    // Antes do Bluetooth: calibra com o robô parado.
+    piloto.init();
+    rcMode.usarPiloto(piloto);
+#endif
 
     rcMode.init();
     ir.shutdown();
