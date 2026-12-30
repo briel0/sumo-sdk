@@ -148,13 +148,17 @@ void BenchPanel::runRobotTest() {
     }
 }
 
-void BenchPanel::runMotionTests() {
-    // Antes do pedido de iniciar: o site manda a rota e logo depois o teste.
+void BenchPanel::aplicarRota() {
     // Com teste rodando ela espera, pra não mudar no meio do percurso.
     if(_rotaNova && !_testingRobot) {
         _rotaNova = false;
         _strategy.definirRota(_rota, _trechosRota);
     }
+}
+
+void BenchPanel::runMotionTests() {
+    // Antes do pedido de iniciar: o site manda a rota e logo depois o teste.
+    aplicarRota();
     if(_pedidoIniciar) {
         stopRobotTest(); // também consome o pedido
         _testingMotor = false;

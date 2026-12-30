@@ -169,7 +169,23 @@ Linha ou queda **andando para a frente** abandonam a rota e o robô para. **De r
 | trechos | quantos trechos terminou |
 | erro de rumo | diferença entre o rumo final e o do último trecho, em graus |
 
-Ainda não vale na luta: a rota só roda pelo botão de teste.
+### Rota como abertura do combate
+
+Na aba **Tática**, escolha a movimentação **Rota desenhada**, a rota na lista e a busca **Busca Linha**. O atraso inicial vale antes da rota. O rumo de largada do desenho é o do robô quando a rota começa.
+
+Depois do desenho, a busca assume. Se no meio de um trecho para a frente os QRE virem a linha, ou a frente cair, a busca assume na hora e faz a ré e o giro. Se o robô for rampado num trecho, larga o desenho e acelera (grupo "Rampa"). A direção escolhida no site **não espelha** a rota (para isso há o botão Espelhar no desenho); ela só diz o lado do giro da busca.
+
+## Rampa (Teste Rampa)
+
+Na Busca Linha (e nos trechos da rota de abertura), se a frente **subir** mais que "Frente subiu (graus)" em 200 ms, o robô acelera reto a "Velocidade ao ser rampado" por pelo menos "Tempo minimo acelerando", e segue enquanto a frente estiver levantada, até 3 s. Linha branca vence: faz a ré e o giro. Durante a ré e o giro a rampa é ignorada. Usa o mesmo eixo e sinal da queda (grupo "Queda"): se o Teste Queda funciona, este também.
+
+No **Teste Rampa** o robô espera parado; levante a frente de uma vez e ele arranca. **Deixe espaço à frente.** A queda fica desligada no teste; a linha continua valendo. Na leitura de sensores, "Subida no ultimo 1s (graus)" ajuda a escolher o limiar.
+
+| O que acontece | O que tentar |
+|---|---|
+| Arranca sozinho ao sair da ré ou ao acelerar | Suba os graus |
+| Levantou a frente e não reagiu | Baixe os graus |
+| Arranca ao **abaixar** a frente | Troque o "Inverter o sinal" do grupo "Queda" |
 
 ## Andar por Distância
 

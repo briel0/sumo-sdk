@@ -20,11 +20,12 @@ struct Opening {
 
 // Os valores chegam crus pelo BLE: o site já limita, mas aqui é a última
 // barreira antes da largada.
-static Opening buildOpening(const AutoStrategy &config) {
+static Opening buildOpening(const AutoStrategy &config, bool aceitaRota) {
     // Sem isso, um índice inválido vira ponteiro lixo desreferenciado no
     // exato instante da largada.
-    const int macroIdx = constrain(config.macro, 0, NUM_MACROS - 1);
-    if(macroIdx != config.macro) {
+    const bool rota = aceitaRota && config.macro == ABERTURA_ROTA;
+    const int macroIdx = rota ? 0 : constrain(config.macro, 0, NUM_MACROS - 1);
+    if(!rota && macroIdx != config.macro) {
         Serial.printf("[AUTO] AVISO: macro %d fora da tabela (0..%d). Usando %d.\n", config.macro, NUM_MACROS - 1,
                       macroIdx);
     }
@@ -45,7 +46,9 @@ static Opening buildOpening(const AutoStrategy &config) {
 
     const Abertura &abertura = Config::ABERTURAS[macroIdx];
     const MotionSequence *macro = config.lado == Lado::Direita ? &abertura.direita : &abertura.esquerda;
-    return {macro, distancePercent, startDelayMs};
+    // Com a rota, o player só conta o atraso inicial: a estratégia percorre o
+    // desenho já no combate.
+    return {rota ? &SEM_MACRO : macro, distancePercent, startDelayMs};
 }
 
 void AutoMode::init() {
@@ -95,6 +98,7 @@ void AutoMode::run(bool irStart, bool irReady) {
                 _bench.stopRobotTest();
                 // Entrega o pacote tatico para a estrategia enquanto ainda da tempo:
                 // daqui pra frente o radio morre e nao chega mais nada.
+                _bench.aplicarRota();
                 _strategy.configure(_config);
                 _shutdownStartMs = millis();
                 _state = State::DisconnectingRadio;
@@ -123,7 +127,7 @@ void AutoMode::run(bool irStart, bool irReady) {
                     _weapons.deploy();
                 }
 
-                const Opening opening = buildOpening(_config);
+                const Opening opening = buildOpening(_config, _strategy.aceitaRota());
                 _player.play(*opening.macro, opening.distancePercent, opening.startDelayMs);
                 Serial.println("[AUTO] LARGADA! Executando estratégia.");
             }

@@ -35,6 +35,8 @@ class BenchPanel {
     // Chamar depois de server.update(). Dono dos motores enquanto o robô
     // escolhe a estratégia: toca o teste pedido ou deixa o robô parado.
     void runMotionTests();
+    // Entrega à estratégia a rota que chegou pelo BLE, se houver.
+    void aplicarRota();
 
     // Encerra o teste do robô, se houver um. O AutoMode chama quando a
     // estratégia chega: daí em diante ninguém mais chamaria o runMotionTests().

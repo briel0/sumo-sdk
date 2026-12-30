@@ -281,7 +281,7 @@
         }
 
         #robot-tests[hidden] { display: none; }
-        #route-box:not([hidden]) { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+        .route-box:not([hidden]) { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
         .test-result { margin-top: var(--space-3); }
         .test-result-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
         .test-result-head button { width: auto; padding: var(--space-2) var(--space-3); font-size: var(--fs-xs); }
@@ -913,8 +913,8 @@
                 <div class="grid" id="robot-test-buttons"></div>
                 <!-- Só em robô com "has_route". A rota vem do localStorage,
                      onde o desenho.html guarda; o botão Teste Rota envia. -->
-                <div id="route-box" hidden>
-                    <select id="route-select" class="step-input" aria-label="Rota do Teste Rota"></select>
+                <div class="route-box" hidden>
+                    <select class="step-input route-select" aria-label="Rota do Teste Rota"></select>
                     <button class="btn-step-action" onclick="Rotas.abrir()">Desenhar rota</button>
                 </div>
                 <div id="robot-test-results"></div>
@@ -941,6 +941,11 @@
         <section id="tab-tatica" class="tab-panel" hidden>
             <h2>Movimentação inicial</h2>
             <div class="grid" id="macro-grid"><!-- Renderizado dinamicamente --></div>
+            <!-- Rota usada pela abertura "Rota desenhada" (mesma lista da Bancada). -->
+            <div class="route-box" hidden>
+                <select class="step-input route-select" aria-label="Rota da abertura"></select>
+                <button class="btn-step-action" onclick="Rotas.abrir()">Desenhar rota</button>
+            </div>
 
             <h2>Direção</h2>
             <div class="grid">
@@ -1290,6 +1295,13 @@
                 el.macroGrid.innerHTML = macros.map(m =>
                     `<button class="btn-macro" data-category="macro" data-val="${m.id}" data-label="${m.name}">${m.name}</button>`
                 ).join('');
+                // 255 = ABERTURA_ROTA do firmware: o robô percorre o desenho e
+                // depois entra na busca escolhida.
+                if (profile.has_route) {
+                    el.macroGrid.innerHTML += `<button class="btn-macro" data-category="macro" data-val="${MACRO_ROTA}" data-label="Rota desenhada">Rota desenhada</button>`;
+                }
+                State.tactic.macro = { val: '', label: 'Nenhum' };
+                State.tactic.search = { val: '', label: 'Nenhum' };
 
                 el.searchGrid.innerHTML = searches.map(s =>
                     `<button class="btn-search" data-category="search" data-val="${s.id}" data-label="${s.name}">${s.name}</button>`
@@ -1848,9 +1860,19 @@
         // =================================================
         // ROTAS DESENHADAS (desenho.html)
         // =================================================
+        // Id da abertura "Rota desenhada" (ABERTURA_ROTA no RobotTypes.hpp).
+        const MACRO_ROTA = 255;
+
         const Rotas = (() => {
-            const box = document.getElementById('route-box');
-            const select = document.getElementById('route-select');
+            const boxes = document.querySelectorAll('.route-box');
+            const selects = [...document.querySelectorAll('.route-select')];
+            // A rota escolhida, igual nas duas listas. O desenho.html grava
+            // aqui a última que foi guardada ou aberta.
+            const ATUAL = 'sumo-rota-atual';
+            selects.forEach(s => s.addEventListener('change', () => {
+                localStorage.setItem(ATUAL, s.value);
+                selects.forEach(o => o.value = s.value);
+            }));
 
             // Só as que têm trechos: rota guardada por versão antiga precisa
             // ser aberta e guardada de novo.
@@ -1862,16 +1884,18 @@
             }
 
             function listar() {
-                const antes = select.value;
+                const antes = localStorage.getItem(ATUAL);
                 const nomes = Object.keys(ler()).sort();
-                select.replaceChildren(...(nomes.length
-                    ? nomes.map(n => new Option(n, n))
-                    : [new Option('Nenhuma rota guardada', '')]));
-                if (nomes.includes(antes)) select.value = antes;
+                for (const select of selects) {
+                    select.replaceChildren(...(nomes.length
+                        ? nomes.map(n => new Option(n, n))
+                        : [new Option('Nenhuma rota guardada', '')]));
+                    if (nomes.includes(antes)) select.value = antes;
+                }
             }
 
             function mostrar(tem) {
-                box.hidden = !tem;
+                boxes.forEach(b => b.hidden = !tem);
                 if (tem) listar();
             }
 
@@ -1892,7 +1916,7 @@
                 document.body.appendChild(tela);
             }
 
-            return { mostrar, abrir, escolhida: () => ler()[select.value]?.trechos };
+            return { mostrar, abrir, escolhida: () => ler()[selects[0].value]?.trechos, nome: () => selects[0].value };
         })();
 
         // =================================================
@@ -2420,7 +2444,22 @@
                     return;
                 }
 
+                const comRota = +State.tactic.macro.val === MACRO_ROTA;
+                if (comRota && !Rotas.escolhida()) {
+                    UI.alertBox('Erro', 'Desenhe e guarde uma rota antes.', true);
+                    return;
+                }
+                // Sem busca marcada o robô cairia no Giro por Ângulo depois da rota.
+                if (comRota && !State.tactic.search.val) {
+                    UI.alertBox('Erro', 'Escolha a busca que vem depois da rota.', true);
+                    return;
+                }
+
                 let reportHtml = `<div class="modal-chip btn-macro selected">${State.tactic.macro.label}</div>`;
+                if (comRota) {
+                    const nome = Rotas.nome().replace(/&/g, '&amp;').replace(/</g, '&lt;');
+                    reportHtml += `<div class="modal-chip btn-macro selected">${nome}</div>`;
+                }
                 if (State.tactic.direction.val) reportHtml += `<div class="modal-chip btn-direction selected">${State.tactic.direction.label}</div>`;
                 if (State.tactic.distance.val) reportHtml += `<div class="modal-chip btn-direction selected">${State.tactic.distance.label}</div>`;
                 if (startDelay > 0) reportHtml += `<div class="modal-chip btn-direction selected">Atraso ${startDelay} ms</div>`;
@@ -2454,7 +2493,10 @@
                 const search = State.tactic.search.val ? parseInt(State.tactic.search.val, 10) : 1;
                 const weapon = State.tactic.weapon.val ? parseInt(State.tactic.weapon.val, 10) : 0;
 
-                UI.withBusy(document.getElementById('btn-submit-tatica'), Transport.setStrategy(macro, direction, search, weapon, distance, startDelay))
+                // A rota vai antes: a estratégia fecha o rádio do robô.
+                const antes = macro === MACRO_ROTA ? Transport.setRoute(Rotas.escolhida()) : Promise.resolve(true);
+                const envio = antes.then(ok => ok && Transport.setStrategy(macro, direction, search, weapon, distance, startDelay));
+                UI.withBusy(document.getElementById('btn-submit-tatica'), envio)
                     .then(ok => {
                         if (ok) {
                             UI.alertBox('UPLINK SUCCESS', 'Configuração salva com sucesso!', false);
