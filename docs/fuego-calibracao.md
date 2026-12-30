@@ -145,7 +145,7 @@ Na tabela, **erro max** é o maior desvio durante o teste (quanto ele ficou atr�
 
 ## Busca Linha
 
-Portada da Busca Linha do [g06rossi/fuego](https://github.com/g06rossi/fuego), com distâncias em cm e giros em graus. Anda reto até um sensor de linha (QRE nos GPIO 34 e 39) ver a borda, dá 7 cm de ré e gira 120°. Com um sensor, gira para o lado oposto ao da linha; com os dois, começa no lado escolhido no site e inverte a cada vez. Não termina sozinha.
+Portada da Busca Linha do [g06rossi/fuego](https://github.com/g06rossi/fuego), com distâncias em cm e giros em graus. Anda reto até um sensor de linha (QRE nos GPIO 34 e 39) ver a borda, dá ré e gira para o lado oposto ao sensor que viu **primeiro**. Os 7 cm de ré contam a partir de quando os sensores saem do branco (espera no máximo 600 ms). Gira 120° se só um sensor viu e 150° se os dois viram ("Giro vendo os dois"). Só quando os dois veem no mesmo instante, ou na queda, o lado alterna, começando pelo escolhido no site; se isso acontece menos de 500 ms depois de um giro, repete o lado. Não termina sozinha.
 
 Na leitura de sensores, **"Queda no ultimo 1s (graus)"** mostra quanto a frente abaixou, do mesmo jeito que a busca mede: serve para escolher o limiar.
 
@@ -173,19 +173,19 @@ Linha ou queda **andando para a frente** abandonam a rota e o robô para. **De r
 
 Na aba **Tática**, escolha a movimentação **Rota desenhada**, a rota na lista e a busca **Busca Linha**. O atraso inicial vale antes da rota. O rumo de largada do desenho é o do robô quando a rota começa.
 
-Depois do desenho, a busca assume. Se no meio de um trecho para a frente os QRE virem a linha, ou a frente cair, a busca assume na hora e faz a ré e o giro. Se o robô for rampado num trecho, larga o desenho e acelera (grupo "Rampa"). A direção escolhida no site **não espelha** a rota (para isso há o botão Espelhar no desenho); ela só diz o lado do giro da busca.
+Depois do desenho, a busca assume. Se no meio de um trecho para a frente os QRE virem a linha, ou a frente cair, a busca assume na hora e faz a ré e o giro. Se o robô for rampado num trecho, larga o desenho e reage à rampa (grupo "Rampa"). A direção escolhida no site **não espelha** a rota (para isso há o botão Espelhar no desenho); ela só diz o lado do giro da busca.
 
 ## Rampa (Teste Rampa)
 
-Na Busca Linha (e nos trechos da rota de abertura), se a frente **subir** mais que "Frente subiu (graus)" em 200 ms, o robô acelera reto a "Velocidade ao ser rampado" por pelo menos "Tempo minimo acelerando", e segue enquanto a frente estiver levantada, até 3 s. Linha branca vence: faz a ré e o giro. Durante a ré e o giro a rampa é ignorada. Usa o mesmo eixo e sinal da queda (grupo "Queda"): se o Teste Queda funciona, este também.
+Na Busca Linha (e nos trechos da rota de abertura), se a frente **subir** mais que "Frente subiu (graus)" em 200 ms, o robô roda dois passos, segurando o rumo: "Re: PWM" por "Re: tempo" (padrão: -100% por 300 ms) e depois "Avanco: PWM" por "Avanco: tempo" (padrão: 100% por 400 ms; 0 ms pula o avanço). PWM negativo é ré. **De ré não há proteção de borda atrás.** Linha branca interrompe: faz a ré e o giro. Uma nova rampa só conta depois que os dois passos terminam. Durante a ré e o giro a rampa é ignorada. Usa o mesmo eixo e sinal da queda (grupo "Queda"): se o Teste Queda funciona, este também.
 
-No **Teste Rampa** o robô espera parado; levante a frente de uma vez e ele arranca. **Deixe espaço à frente.** A queda fica desligada no teste; a linha continua valendo. Na leitura de sensores, "Subida no ultimo 1s (graus)" ajuda a escolher o limiar.
+No **Teste Rampa** o robô espera parado; levante a frente de uma vez e ele se move. **Deixe espaço atrás** e à frente, porque depois da ré ele avança. A queda fica desligada no teste; a linha continua valendo. Na leitura de sensores, "Subida no ultimo 1s (graus)" ajuda a escolher o limiar.
 
 | O que acontece | O que tentar |
 |---|---|
-| Arranca sozinho ao sair da ré ou ao acelerar | Suba os graus |
+| Reage sozinho ao sair da ré ou ao acelerar | Suba os graus |
 | Levantou a frente e não reagiu | Baixe os graus |
-| Arranca ao **abaixar** a frente | Troque o "Inverter o sinal" do grupo "Queda" |
+| Reage ao **abaixar** a frente | Troque o "Inverter o sinal" do grupo "Queda" |
 
 ## Andar por Distância
 
