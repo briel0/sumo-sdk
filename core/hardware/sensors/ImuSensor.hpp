@@ -58,6 +58,13 @@ class ImuSensor {
      */
     bool initGyro();
 
+    /**
+     * @brief Depois do initGyro(): 400 Hz com filtro de 47 Hz, para quem lê
+     * devagar. Com o filtro padrão (532 Hz), a vibração dos motores entra na
+     * leitura como se fosse giro.
+     */
+    void filtrarGyro();
+
     // ID lido do registrador 0x00 de cada sensor: 0x1E / 0x0F se é o BMI088.
     // Outro valor aponta pra fiação ou pra outro chip no endereço.
     uint8_t accelChipId();

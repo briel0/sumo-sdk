@@ -257,6 +257,30 @@ O serial mostra o "rumo ao frear" em graus: perto de 0 é reto.
 
 ---
 
+## RC com giroscópio
+
+Grave com `make fuego-rc`. Ao ligar, o robô calibra o zero do giroscópio por 2 s: **deixe-o parado no chão**.
+
+| Comando | O que faz |
+|---|---|
+| Gatilho, stick solto | Anda reto, segurando o rumo (de frente e de ré) |
+| Gatilho e stick | O stick pede uma velocidade de giro; nenhuma roda inverte |
+| Só o stick | Gira no próprio eixo na velocidade pedida |
+| X | Frentão: 100% nas duas, **sem** o giroscópio |
+
+O giro parado usa Kp, Kd e as velocidades do grupo "Giro"; a reta usa o "Kp do rumo" do grupo "Andar". A velocidade de giro com o stick no fim fica no grupo "RC". Os números são ajustados pelo site com o AUTO gravado e continuam valendo depois de gravar o RC.
+
+| O que acontece | O que tentar |
+|---|---|
+| Vira um lado mais que o outro no fim do stick | O pedido passa do que o motor dá: baixe os graus/s |
+| Stick um pouco empurrado gira aos trancos | Baixe a velocidade mínima do grupo "Giro" |
+| Serpenteia na reta | Baixe o Kp do rumo |
+| Puxa para um lado parado ou na reta | O robô mexeu na calibração: religue com ele parado |
+
+Sem giroscópio (o serial avisa), o RC pilota como o dos outros robôs, com os números do grupo "RC sem giro".
+
+---
+
 ## Limites que a calibração não resolve
 
 - **Bateria:** tudo que é por tempo (o andar) muda com a carga da bateria. O giro não sofre disso, porque para pela medida do giroscópio.

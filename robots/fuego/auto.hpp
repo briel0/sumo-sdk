@@ -1,5 +1,6 @@
 #pragma once
 #include "CombatStrategy.hpp"
+#include "Config.hpp"
 #include "ImuSensor.hpp"
 #include "Parametros.hpp"
 #include "QRE1113.hpp"
@@ -65,13 +66,12 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro ANGULO_ALVO{"Giro", "Angulo alvo (graus)", "giro_alvo", 90, -1080, 1080};
     // O KD desconta do comando a velocidade de giro: quanto mais rápido, mais
     // cedo freia, invertendo os motores se a conta mudar de sinal. 0 desliga.
+    // Os ganhos e as velocidades moram no robot.hpp: o RC usa os mesmos.
     // Em décimos de % de motor por grau que falta: 12 = 1,2%/grau.
-    static inline Parametro KP{"Giro", "Kp (decimos de % por grau)", "giro_kp", 12, 1, 200};
-    // Em milésimos de % por grau/s: 60 = 6% a menos a cada 100 graus/s.
-    static inline Parametro KD{"Giro", "Kd (milesimos de % por grau/s)", "giro_kd", 175, 0, 500};
-    static inline Parametro VEL_MAX{"Giro", "Velocidade maxima (%)", "giro_vmax", 100, 0, 100};
-    // Piso: abaixo disso o robô não sai do lugar. Depende do motor e do dohyo.
-    static inline Parametro VEL_MIN{"Giro", "Velocidade minima (%)", "giro_vmin", 30, 0, 100};
+    static inline Parametro &KP = Config::GIRO_KP;
+    static inline Parametro &KD = Config::GIRO_KD;
+    static inline Parametro &VEL_MAX = Config::GIRO_VEL_MAX;
+    static inline Parametro &VEL_MIN = Config::GIRO_VEL_MIN;
     static inline Parametro TOLERANCIA{"Giro", "Tolerancia (graus)", "giro_tol", 2, 0, 45};
     // Segurança: roda patinando ou robô travado não deixa o giro rodar pra sempre.
     static inline Parametro TEMPO_MAX_MS{"Giro", "Tempo maximo (ms)", "giro_tmax", 3000, 500, 10000};
@@ -93,7 +93,7 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro VEL_MEDIDA_MMS{"Andar", "Velocidade medida (mm/s)", "and_mms", 500, 10, 5000};
     static inline Parametro ATRASO_ARRANCADA_MS{"Andar", "Atraso de arrancada (ms)", "and_atraso", 0, 0, 500};
     // 0 desliga a correção: anda só por tempo, pra comparar com e sem giroscópio.
-    static inline Parametro KP_RUMO{"Andar", "Kp do rumo (decimos de % por grau)", "and_kp", 30, 0, 200};
+    static inline Parametro &KP_RUMO = Config::ANDAR_KP_RUMO;
 
     // MANTER RUMO: segura a direção em que o robô estava na largada (gire o
     // dohyo e ele compensa). Mesmo controle proporcional do giro, com alvo 0 e

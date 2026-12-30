@@ -14,7 +14,7 @@ Cada robô tem dois firmwares: **AUTO** (autônomo, configurado pelo celular via
 | **Smoker** | 3× JS40F, TSSP4038 (IR), 2× QRE1113 (linha) | 2 servos |
 | **Arruela** | 3× JS40F, VL53L0X, 2× QRE1113 (linha) | sem arma |
 | **Marola** | 3× LDR, 2× QRE1113 (linha) | 1 servo |
-| **Fuego** | BMI088 (giroscópio) — sem RC | sem arma |
+| **Fuego** | BMI088 (giroscópio) | sem arma |
 
 ## Como compilar e gravar
 
