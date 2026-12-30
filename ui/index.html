@@ -1458,7 +1458,8 @@
 
                     const input = document.createElement('input');
                     input.type = 'text';
-                    input.inputMode = 'numeric';
+                    // O teclado numérico do celular não tem o sinal de menos.
+                    input.inputMode = p.min < 0 ? 'text' : 'numeric';
                     input.enterKeyHint = 'done';
                     input.className = 'step-input';
                     input.value = p.s;
