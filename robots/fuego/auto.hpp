@@ -11,7 +11,8 @@ enum Busca : int {
     BUSCA_ANDAR_DISTANCIA = 2,
     BUSCA_MANTER_RUMO = 3, // só teste do site, não é busca do AUTO
     BUSCA_LINHA = 4,
-    BUSCA_ROTA = 5, // só teste do site, por enquanto
+    BUSCA_ROTA = 5,  // teste do site; no AUTO a rota é uma abertura (ABERTURA_ROTA)
+    TESTE_RAMPA = 6, // só teste do site: a Busca Linha parada, esperando a rampa
 };
 
 class FuegoAuto : public CombatStrategy {
@@ -122,6 +123,16 @@ class FuegoAuto : public CombatStrategy {
     static inline Parametro QUEDA_EIXO{"Queda", "Eixo da inclinacao (0 = X, 1 = Y)", "q_eixo", 0, 0, 1};
     static inline Parametro QUEDA_INVERTIDA{"Queda", "Inverter o sinal (0 ou 1)", "q_inv", 0, 0, 1};
 
+    // RAMPA na Busca Linha e na rota de abertura: se a frente SUBIU mais que
+    // RAMPA_GRAUS na mesma janela da queda (o adversário entrou por baixo),
+    // acelera pra frente. Usa o eixo e o sinal da queda. Acelera por pelo
+    // menos RAMPA_MS e segue enquanto a frente estiver levantada, até
+    // RAMPA_MAX_MS. Linha branca vence e dá ré.
+    static inline Parametro RAMPA_GRAUS{"Rampa", "Frente subiu (graus, 0 desliga)", "r_graus", 4, 0, 45};
+    static inline Parametro RAMPA_VEL{"Rampa", "Velocidade ao ser rampado (%)", "r_vel", 100, 0, 100};
+    static inline Parametro RAMPA_MS{"Rampa", "Tempo minimo acelerando (ms)", "r_ms", 800, 100, 3000};
+    static constexpr unsigned long RAMPA_MAX_MS = 3000;
+
     static constexpr unsigned long QUEDA_AMOSTRA_MS = 5;
     static constexpr int QUEDA_AMOSTRAS = 40; // 40 x 5 ms = 200 ms
     double _zeroX = 0, _zeroY = 0;            // dps parado
@@ -130,19 +141,31 @@ class FuegoAuto : public CombatStrategy {
     int _janelaPos = 0;
     unsigned long _janelaMs = 0;
     int _quedas = 0;
-    // O Teste Queda é a Busca Linha sem os QRE e sem cruzeiro: fica parado e só
-    // a inclinação faz dar ré e girar.
+    int _rampas = 0;
+    double _baseRampa = 0;    // _inclinacao antes de a frente subir
+    double _maiorSubida = 0;  // para o resultado do teste, em graus
+    // Os testes Queda e Rampa são a Busca Linha parada no cruzeiro, cada um só
+    // com o que está testando: o de queda ignora os QRE e a rampa; o de rampa
+    // ignora a queda (baixar a frente de volta não pode dar ré).
+    bool _semCruzeiro = false;
     bool _ignorarLinha = false;
+    bool _ignorarQueda = false;
+    bool _ignorarRampa = false;
     void zerarJanela();
-    // Quanto a frente abaixou, em graus, em relação à janela. É o número que
-    // se compara com QUEDA_GRAUS.
-    double quedaAtual(unsigned long agora);
+    // Quanto a frente abaixou e quanto subiu, em graus, em relação à janela.
+    // São os números que se comparam com QUEDA_GRAUS e RAMPA_GRAUS.
+    struct Variacao {
+        double queda;
+        double subida;
+    };
+    Variacao variacao(unsigned long agora);
     // Soma a última leitura do giroscópio em _inclinacao.
     void integrarInclinacao(double dt);
 
     // Leitura de sensores: maior queda de cada décimo do último segundo.
     static constexpr int PICOS = 10;
     float _picos[PICOS] = {};
+    float _picosSubida[PICOS] = {};
     unsigned long _picoDecimo = 0;
     uint32_t _amostraUs = 0;
 
@@ -157,6 +180,7 @@ class FuegoAuto : public CombatStrategy {
         Cruzeiro,
         Recuo,
         Giro,
+        Rampa,
     };
     Passo _passo = Passo::Cruzeiro;
     bool _viuEsq = false;
@@ -189,6 +213,12 @@ class FuegoAuto : public CombatStrategy {
     size_t _trecho = 0;
     PassoRota _passoRota = PassoRota::Comecar;
     const char *_fimRota = "";
+    // Abertura do combate pela rota: quando ela acaba (ou é abandonada), a
+    // busca escolhida no site assume.
+    bool _abrirComRota = false;
+    // Um passo do percurso. true = acabou, com o motivo em _fimRota.
+    bool percorrerRota();
+    void abrirComRota();
 
     // Giroscópio a cada 500 µs (2000 Hz, o máximo dele).
     static constexpr uint32_t PERIODO_GIRO_US = 500;
@@ -260,6 +290,7 @@ class FuegoAuto : public CombatStrategy {
         {BUSCA_ANDAR_DISTANCIA, "Teste Distância", &FuegoAuto::buscaAndarDistancia},
         {BUSCA_MANTER_RUMO, "Teste Rumo", &FuegoAuto::manterRumo},
         {BUSCA_LINHA, "Teste Queda", &FuegoAuto::buscaLinha},
+        {TESTE_RAMPA, "Teste Rampa", &FuegoAuto::buscaLinha},
         {BUSCA_ROTA, "Teste Rota", &FuegoAuto::executarRota},
     };
 };

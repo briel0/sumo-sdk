@@ -37,7 +37,8 @@ void FuegoAuto::init() {
 void FuegoAuto::configure(const AutoStrategy &cfg) {
     _buscaAtual = escolherBusca(BUSCAS, cfg.busca).fn;
     _ladoSiteDireito = cfg.lado == Lado::Direita;
-    _ignorarLinha = false;
+    _semCruzeiro = _ignorarLinha = _ignorarQueda = _ignorarRampa = false;
+    _abrirComRota = cfg.macro == ABERTURA_ROTA;
     _fase = Fase::Esperando;
     if(_imuOk) {
         calibrarZero();
@@ -108,6 +109,10 @@ void FuegoAuto::engage() {
         terminar();
         return;
     }
+    if(_abrirComRota) {
+        abrirComRota();
+        return;
+    }
     (this->*_buscaAtual)();
 }
 
@@ -139,6 +144,8 @@ bool FuegoAuto::avancarLeitura() {
         _rumoAlvo = 0;
         _batidas = 0;
         _quedas = 0;
+        _rampas = 0;
+        _maiorSubida = 0;
         _inclinacao = 0;
         zerarJanela();
         _ultimoAccelUs = _inicioAccelUs = agora;
@@ -310,23 +317,29 @@ void FuegoAuto::amostrarSensores() {
     // Limpa os décimos que ficaram pra trás desde a última amostra.
     for(int i = 0; i < PICOS && _picoDecimo != decimo; i++) {
         _picos[++_picoDecimo % PICOS] = 0;
+        _picosSubida[_picoDecimo % PICOS] = 0;
     }
     _picoDecimo = decimo;
+    const Variacao v = variacao(agora);
     float &pico = _picos[decimo % PICOS];
-    pico = max(pico, (float)quedaAtual(agora));
+    pico = max(pico, (float)v.queda);
+    float &picoSubida = _picosSubida[decimo % PICOS];
+    picoSubida = max(picoSubida, (float)v.subida);
 }
 
-double FuegoAuto::quedaAtual(unsigned long agora) {
+FuegoAuto::Variacao FuegoAuto::variacao(unsigned long agora) {
     float menor = _inclinacao;
+    float maior = _inclinacao;
     for(float amostra : _janela) {
         menor = min(menor, amostra);
+        maior = max(maior, amostra);
     }
     if(agora - _janelaMs >= QUEDA_AMOSTRA_MS) {
         _janelaMs = agora;
         _janela[_janelaPos] = _inclinacao;
         _janelaPos = (_janelaPos + 1) % QUEDA_AMOSTRAS;
     }
-    return _inclinacao - menor;
+    return {_inclinacao - menor, maior - _inclinacao};
 }
 
 void FuegoAuto::buscaLinha() {
@@ -338,15 +351,20 @@ void FuegoAuto::buscaLinha() {
     const bool esq = !_ignorarLinha && _linhaEsq.hasWhiteLine();
     const bool dir = !_ignorarLinha && _linhaDir.hasWhiteLine();
 
-    // A queda e a linha vencem tudo, a queda primeiro. Durante a ré só completa quais sensores viram (o
-    // segundo costuma chegar logo depois do primeiro); no giro é ignorada.
+    // A queda e a linha vencem tudo, a queda primeiro; depois vem a rampa. Durante a ré só completa quais
+    // sensores viram (o segundo costuma chegar logo depois do primeiro); no giro é tudo ignorado.
     if(_passo == Passo::Recuo) {
         _viuEsq |= esq;
         _viuDir |= dir;
     }
     else if(_passo != Passo::Giro) {
-        const double caiu = quedaAtual(agora);
-        const bool queda = QUEDA_GRAUS > 0 && caiu > QUEDA_GRAUS;
+        const Variacao v = variacao(agora);
+        const bool empurrando = _passo == Passo::Rampa;
+        // Acelerando na rampa, a frente voltar ao chão não é queda: só conta se
+        // passar de onde estava antes de subir.
+        const double caiu = empurrando ? _inclinacao - _baseRampa : v.queda;
+        const bool queda = !_ignorarQueda && QUEDA_GRAUS > 0 && caiu > QUEDA_GRAUS;
+        _maiorSubida = max(_maiorSubida, v.subida);
         if(queda || esq || dir) {
             _viuEsq = esq;
             _viuDir = dir;
@@ -359,6 +377,12 @@ void FuegoAuto::buscaLinha() {
             else {
                 _batidas++;
             }
+        }
+        else if(!empurrando && !_ignorarRampa && RAMPA_GRAUS > 0 && v.subida > RAMPA_GRAUS) {
+            _passo = Passo::Rampa;
+            _passoMs = agora;
+            _baseRampa = _inclinacao + v.subida;
+            _rampas++;
         }
     }
 
@@ -395,9 +419,21 @@ void FuegoAuto::buscaLinha() {
             zerarJanela();
             return;
 
+        case Passo::Rampa: {
+            const unsigned long passou = agora - _passoMs;
+            const bool levantado = _baseRampa - _inclinacao > RAMPA_GRAUS;
+            if(passou < (unsigned long)RAMPA_MS.valor() || (levantado && passou < RAMPA_MAX_MS)) {
+                andarNoRumo(RAMPA_VEL);
+                return;
+            }
+            _passo = Passo::Cruzeiro;
+            zerarJanela();
+            return;
+        }
+
         case Passo::Cruzeiro:
-            // No Teste Queda espera parado: só a inclinação mexe nele.
-            if(_ignorarLinha) {
+            // Nos testes espera parado: só a inclinação mexe nele.
+            if(_semCruzeiro) {
                 _drive.setSpeed(0, 0);
             }
             else {
@@ -415,13 +451,43 @@ void FuegoAuto::definirRota(const TrechoRota *trechos, size_t quantos) {
 }
 
 void FuegoAuto::executarRota() {
-    if(!avancarLeitura()) {
+    if(avancarLeitura() && percorrerRota()) {
+        terminar();
+    }
+}
+
+void FuegoAuto::abrirComRota() {
+    if(!avancarLeitura() || !percorrerRota()) {
         return;
     }
-    if(_trecho >= _numTrechos) {
-        _fimRota = "sem rota";
+    Serial.printf("[FUEGO] Abertura pela rota: %s. Comecando a busca.\n", _fimRota);
+    _abrirComRota = false;
+    // Só a Busca Linha sabe sair da borda: com outra busca, linha ou queda
+    // encerram aqui.
+    if(_buscaAtual != &FuegoAuto::buscaLinha && (strcmp(_fimRota, "linha") == 0 || strcmp(_fimRota, "queda") == 0)) {
         terminar();
         return;
+    }
+    // O rumo em que a rota deixou o robô vira o zero da busca.
+    _anguloGraus -= _rumoAlvo;
+    _rumoAlvo = 0;
+    _inicioMs = millis();
+    // Queda: a janela fica, pra busca ver a mesma queda e dar ré. Linha: os QRE
+    // ainda estão nela.
+    if(strcmp(_fimRota, "rampa") == 0) {
+        _passo = Passo::Rampa;
+        _passoMs = millis();
+        _rampas++;
+    }
+    else if(strcmp(_fimRota, "queda") != 0) {
+        zerarJanela();
+    }
+}
+
+bool FuegoAuto::percorrerRota() {
+    if(_trecho >= _numTrechos) {
+        _fimRota = "sem rota";
+        return true;
     }
 
     const unsigned long agora = millis();
@@ -436,61 +502,70 @@ void FuegoAuto::executarRota() {
             _rumoAlvo += trecho.giro;
             _passoRota = PassoRota::Girar;
             _passoMs = agora;
-            return;
+            return false;
 
         case PassoRota::Girar:
             if(fabs(_rumoAlvo - _anguloGraus) > TOLERANCIA) {
                 if(agora - _passoMs >= (unsigned long)TEMPO_MAX_MS.valor()) {
                     _fimRota = "giro travou";
-                    terminar();
-                    return;
+                    _rumoAlvo = _anguloGraus;
+                    return true;
                 }
                 comandarGiro(_rumoAlvo);
-                return;
+                return false;
             }
             _drive.setSpeed(0, 0);
             _passoRota = PassoRota::Assentar;
             _passoMs = agora;
-            return;
+            return false;
 
         case PassoRota::Assentar:
             if(agora - _passoMs < (unsigned long)ROTA_PAUSA_MS.valor()) {
-                return;
+                return false;
             }
             zerarJanela();
             _passoRota = PassoRota::Andar;
             _passoMs = agora;
-            return;
+            return false;
 
         case PassoRota::Andar:
             if(trecho.cm > 0) {
-                const bool queda = quedaAtual(agora) > QUEDA_GRAUS && QUEDA_GRAUS > 0;
+                const Variacao v = variacao(agora);
+                const bool queda = QUEDA_GRAUS > 0 && v.queda > QUEDA_GRAUS;
                 if(queda || _linhaEsq.hasWhiteLine() || _linhaDir.hasWhiteLine()) {
                     _fimRota = queda ? "queda" : "linha";
-                    terminar();
-                    return;
+                    return true;
+                }
+                // Rampado no meio da abertura: larga o desenho e acelera. Só
+                // com a Busca Linha, que é quem sabe o que fazer depois.
+                if(_abrirComRota && _buscaAtual == &FuegoAuto::buscaLinha && RAMPA_GRAUS > 0 &&
+                   v.subida > RAMPA_GRAUS) {
+                    _fimRota = "rampa";
+                    _baseRampa = _inclinacao + v.subida;
+                    return true;
                 }
             }
             if(trecho.cm != 0 && agora - _passoMs < msParaAndar(abs(trecho.cm))) {
                 andarNoRumo(trecho.cm > 0 ? VEL_ANDAR.valor() : -VEL_ANDAR.valor());
-                return;
+                return false;
             }
             _drive.setSpeed(0, 0);
             _passoRota = PassoRota::Parar;
             _passoMs = agora;
-            return;
+            return false;
 
         case PassoRota::Parar:
             if(agora - _passoMs < (unsigned long)ROTA_PAUSA_MS.valor()) {
-                return;
+                return false;
             }
             _passoRota = PassoRota::Comecar;
             if(++_trecho >= _numTrechos) {
                 _fimRota = "completa";
-                terminar();
+                return true;
             }
-            return;
+            return false;
     }
+    return false;
 }
 
 size_t FuegoAuto::numTestes() const {
@@ -503,7 +578,11 @@ const char *FuegoAuto::nomeTeste(size_t i) const {
 
 void FuegoAuto::iniciarTeste(size_t i) {
     _teste = i;
-    _ignorarLinha = TESTES[i].id == BUSCA_LINHA;
+    const int id = TESTES[i].id;
+    _semCruzeiro = id == BUSCA_LINHA || id == TESTE_RAMPA;
+    _ignorarLinha = _ignorarRampa = id == BUSCA_LINHA;
+    _ignorarQueda = id == TESTE_RAMPA;
+    _abrirComRota = false;
     _assentando = false;
     _interrompido = false;
     _fase = Fase::Esperando;
@@ -581,6 +660,14 @@ void FuegoAuto::finalizarTeste(String &campos) {
         campo(campos, "vmin", String(RUMO_VEL_MIN.valor()));
         campo(campos, "tol", String(RUMO_TOLERANCIA.valor()));
     }
+    else if(TESTES[_teste].id == TESTE_RAMPA) {
+        campo(campos, "rampas", String(_rampas));
+        campo(campos, "maior subida", String(_maiorSubida, 1));
+        campo(campos, "limiar", String(RAMPA_GRAUS.valor()));
+        campo(campos, "ms", String(_duracaoMs));
+        campo(campos, "vel", String(RAMPA_VEL.valor()));
+        campo(campos, "ms min", String(RAMPA_MS.valor()));
+    }
     else if(linha) {
         // Parar pelo botão é o fim normal deste teste.
         campo(campos, "quedas", String(_quedas));
@@ -636,10 +723,13 @@ String FuegoAuto::getSensorStatusJSON() {
         // Sem descontar o zero: a calibração só roda quando a config chega.
         // Serve pra conferir o sinal: anti-horário à mão = positivo.
         float queda = 0;
-        for(float pico : _picos) {
-            queda = max(queda, pico);
+        float subida = 0;
+        for(int i = 0; i < PICOS; i++) {
+            queda = max(queda, _picos[i]);
+            subida = max(subida, _picosSubida[i]);
         }
         json += ", \"Queda no ultimo 1s (graus)\": " + String(queda, 1);
+        json += ", \"Subida no ultimo 1s (graus)\": " + String(subida, 1);
         json += ", \"Giro Z (dps)\": " + String(lerZBruto(), 1);
         json += ", \"Giro X (dps)\": " + String(_imu.gyroX_dps(), 1);
         json += ", \"Giro Y (dps)\": " + String(_imu.gyroY_dps(), 1);

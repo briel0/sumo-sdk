@@ -42,6 +42,9 @@ struct TrechoRota {
 };
 // 8 pontos do desenho + o giro final.
 static constexpr size_t MAX_TRECHOS_ROTA = 9;
+// Id de abertura que o site manda no lugar da macro: abrir o combate com a
+// rota desenhada. Quem a percorre é a estratégia, não o MotionPlayer.
+static constexpr int ABERTURA_ROTA = 255;
 
 // Botões do controle que podem disparar uma macro no RC. Cada robô escolhe a
 // macro de cada um no RC_MACROS do seu rc.hpp. X (frentão), Start (polaridade)
